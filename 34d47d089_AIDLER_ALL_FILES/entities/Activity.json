@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "properties": {
+    "lead_id": {
+      "type": "string"
+    },
+    "lead_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "Anruf",
+        "Besuch",
+        "Demo",
+        "E-Mail",
+        "WhatsApp",
+        "Angebot gesendet",
+        "Follow-up",
+        "Meeting",
+        "Abschluss"
+      ]
+    },
+    "date": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "Positiv",
+        "Neutral",
+        "Negativ",
+        "Kein Kontakt"
+      ]
+    },
+    "next_action": {
+      "type": "string"
+    },
+    "next_action_date": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Activity"
+}

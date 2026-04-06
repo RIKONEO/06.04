@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "rechnungsnummer": {
+      "type": "string"
+    },
+    "auftrag_id": {
+      "type": "string"
+    },
+    "kunde_name": {
+      "type": "string"
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "netto_eur": {
+      "type": "number"
+    },
+    "mwst_eur": {
+      "type": "number"
+    },
+    "brutto_eur": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Entwurf",
+        "Gesendet",
+        "Bezahlt",
+        "\u00dcberf\u00e4llig"
+      ]
+    },
+    "faellig_datum": {
+      "type": "string"
+    },
+    "bezahlt_datum": {
+      "type": "string"
+    },
+    "notizen": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Rechnung"
+}

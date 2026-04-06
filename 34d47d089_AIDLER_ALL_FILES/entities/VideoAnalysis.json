@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "video_url": {
+      "type": "string"
+    },
+    "video_source": {
+      "type": "string",
+      "enum": [
+        "url",
+        "gcs",
+        "upload"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "processing",
+        "done",
+        "error"
+      ]
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "operation_name": {
+      "type": "string"
+    },
+    "result_labels": {
+      "type": "string"
+    },
+    "result_shots": {
+      "type": "string"
+    },
+    "result_objects": {
+      "type": "string"
+    },
+    "result_text": {
+      "type": "string"
+    },
+    "result_explicit": {
+      "type": "string"
+    },
+    "result_speech": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "duration_seconds": {
+      "type": "number"
+    },
+    "error_message": {
+      "type": "string"
+    },
+    "processing_started": {
+      "type": "string"
+    },
+    "processing_finished": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "VideoAnalysis"
+}

@@ -1,0 +1,74 @@
+{
+  "type": "object",
+  "properties": {
+    "firma_name": {
+      "type": "string"
+    },
+    "branche": {
+      "type": "string",
+      "enum": [
+        "Handwerk",
+        "Gastronomie",
+        "Gesundheit",
+        "Friseursalon",
+        "Zahnarzt",
+        "Kanzlei",
+        "Sonstiges"
+      ]
+    },
+    "kontakt_email": {
+      "type": "string"
+    },
+    "kontakt_telefon": {
+      "type": "string"
+    },
+    "agent_name": {
+      "type": "string"
+    },
+    "agent_stimme": {
+      "type": "string",
+      "enum": [
+        "Sara (weiblich)",
+        "Max (m\u00e4nnlich)",
+        "Lena (weiblich)",
+        "Tom (m\u00e4nnlich)"
+      ]
+    },
+    "oeffnungszeiten": {
+      "type": "object"
+    },
+    "begruessung": {
+      "type": "string"
+    },
+    "faq": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Entwurf",
+        "Aktiv",
+        "Pausiert"
+      ]
+    },
+    "paket": {
+      "type": "string",
+      "enum": [
+        "Starter",
+        "Business",
+        "Enterprise"
+      ]
+    },
+    "weiterleitungs_nummer": {
+      "type": "string"
+    },
+    "notfall_nummer": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "AgentConfig"
+}

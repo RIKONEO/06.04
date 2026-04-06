@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoTalk</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --bg:      #07070e;
+  --s1:      #0b0b18;
+  --s2:      #0f0f22;
+  --b1:      #16162e;
+  --b2:      #1e1e3a;
+  --b3:      #28284a;
+  --ink:     #e2e4f0;
+  --dim:     #40406a;
+  --dim2:    #1c1c34;
+
+  /* accent — changes per preset */
+  --ac:      #00e5a0;
+  --ac-d:    rgba(0,229,160,.09);
+  --ac-b:    rgba(0,229,160,.22);
+
+  /* card colors */
+  --c-joke:  #00e5a0;
+  --c-fact:  #448aff;
+  --c-move:  #ffb830;
+  --c-close: #ff4560;
+  --c-hook:  #b388ff;
+  --c-energy:#ff6b35;
+  --c-q:     #00d4ff;
+  --c-trans: #78ff44;
+
+  --good:    #00e5a0;
+  --warn:    #ffb830;
+  --bad:     #ff4560;
+
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --r: 10px;
+}
+
+/* PRESET THEMES */
+body.sales   { --ac:#ff4560; --ac-d:rgba(255,69,96,.09); --ac-b:rgba(255,69,96,.22); }
+body.speaker { --ac:#b388ff; --ac-d:rgba(179,136,255,.09); --ac-b:rgba(179,136,255,.22); }
+body.podcast { --ac:#00d4ff; --ac-d:rgba(0,212,255,.09); --ac-b:rgba(0,212,255,.22); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--sans); height: 100vh;
+  overflow: hidden; display: flex; flex-direction: column;
+}
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--b2); border-radius: 2px; }
+
+/* ─────────────────────────────────────────
+   SETUP SCREEN
+───────────────────────────────────────── */
+#setup {
+  flex: 1; display: flex; overflow-y: auto;
+  padding: 32px 20px;
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%; max-width: 860px; margin: auto;
+  align-items: start;
+}
+
+.setup-left { display: flex; flex-direction: column; gap: 16px; }
+.setup-right { display: flex; flex-direction: column; gap: 16px; }
+
+/* Big logo */
+.s-logo {
+  font-family: var(--sans); font-size: 52px; font-weight: 800;
+  letter-spacing: -2px; line-height: 1; color: #fff;
+}
+.s-logo em { color: var(--ac); font-style: normal; }
+.s-tagline { font-size: 14px; color: var(--dim); line-height: 1.65; margin-top: 4px; max-width: 340px; }
+
+/* Preset selector — BIG cards */
+.preset-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--dim); margin-bottom: 10px;
+}
+
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.preset-card {
+  padding: 14px 16px; border-radius: var(--r);
+  border: 1px solid var(--b2); background: var(--s1);
+  cursor: pointer; transition: all .2s; user-select: none;
+}
+.preset-card:hover { border-color: var(--b3); background: var(--s2); }
+.preset-card.active { border-color: var(--ac); background: var(--ac-d); }
+.preset-icon { font-size: 24px; margin-bottom: 6px; }
+.preset-name { font-weight: 700; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+.preset-desc { font-size: 11px; color: var(--dim); line-height: 1.4; }
+
+/* Setup blocks */
+.sblock {
+  background: var(--s1); border: 1px solid var(--b2);
+  border-radius: var(--r); overflow: hidden;
+}
+.sblock-hd {
+  padding: 8px 14px; background: var(--s2);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--b1);
+}
+.sblock-body { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+
+.f label {
+  display: block; font-family: var(--mono); font-size: 9px;
+  color: var(--dim); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 5px;
+}
+.f input, .f textarea, .f select {
+  width: 100%; background: var(--bg); border: 1px solid var(--b2);
+  border-radius: 7px; padding: 10px 12px; color: var(--ink);
+  font-family: var(--mono); font-size: 11px; outline: none; transition: border-color .15s;
+}
+.f input:focus, .f textarea:focus { border-color: var(--ac); }
+.f input::placeholder, .f textarea::placeholder { color: var(--dim2); }
+.f textarea { resize: vertical; min-height: 56px; font-family: var(--sans); font-size: 12px; line-height: 1.5; }
+.f .hint { font-size: 10px; color: var(--dim); margin-top: 3px; }
+.f .hint a { color: var(--ac); text-decoration: none; }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Audio source toggle */
+.audio-toggle {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.audio-opt {
+  padding: 12px; border-radius: 8px; border: 1px solid var(--b2);
+  background: var(--s2); cursor: pointer; transition: all .15s; text-align: center; user-select: none;
+}
+.audio-opt.active { border-color: var(--ac); background: var(--ac-d); }
+.audio-opt-icon { font-size: 20px; margin-bottom: 4px; }
+.audio-opt-name { font-weight: 700; font-size: 12px; color: var(--ink); }
+.audio-opt-desc { font-size: 10px; color: var(--dim); margin-top: 2px; line-height: 1.3; }
+
+.btn-launch {
+  width: 100%; padding: 14px; background: var(--ac); color: #000; border: none;
+  border-radius: var(--r); font-family: var(--sans); font-weight: 800;
+  font-size: 16px; letter-spacing: .5px; cursor: pointer; transition: opacity .15s;
+}
+.btn-launch:hover { opacity: .88; }
+
+/* ─────────────────────────────────────────
+   APP SHELL
+───────────────────────────────────────── */
+#app { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+
+/* TOPBAR */
+.topbar {
+  height: 48px; display: flex; align-items: center; gap: 10px;
+  padding: 0 14px; border-bottom: 1px solid var(--b1);
+  background: var(--s1); flex-shrink: 0;
+}
+
+.t-logo {
+  font-family: var(--sans); font-size: 16px; font-weight: 800;
+  letter-spacing: -0.5px; color: #fff; flex-shrink: 0;
+}
+.t-logo em { color: var(--ac); font-style: normal; }
+
+.t-sep { width: 1px; height: 20px; background: var(--b2); flex-shrink: 0; }
+
+/* preset badge */
+.t-preset {
+  padding: 4px 10px; border-radius: 20px; border: 1px solid var(--ac-b);
+  background: var(--ac-d); color: var(--ac);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; flex-shrink: 0;
+}
+
+/* talking indicator */
+.t-talking { display: flex; gap: 6px; align-items: center; }
+.t-pill {
+  display: flex; align-items: center; gap: 5px; padding: 4px 10px;
+  border-radius: 20px; border: 1px solid var(--b2); background: var(--s2);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--dim); transition: all .2s;
+}
+.t-pill.you { color: var(--ac); background: var(--ac-d); border-color: var(--ac-b); }
+.t-pill.them { color: var(--c-fact); background: rgba(68,138,255,.09); border-color: rgba(68,138,255,.22); }
+.t-pdot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.t-pill.you .t-pdot, .t-pill.them .t-pdot { animation: blink 1s infinite; }
+
+/* goal bar */
+.t-goal {
+  flex: 1; display: flex; align-items: center; gap: 7px;
+  padding: 0 8px; min-width: 0; cursor: pointer;
+}
+.t-goal-ico { font-size: 13px; flex-shrink: 0; }
+.t-goal-txt {
+  font-size: 13px; font-weight: 600; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.t-goal-edit { color: var(--dim); font-size: 11px; flex-shrink: 0; }
+
+.t-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.t-time { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--dim); }
+.t-time.on { color: var(--ac); }
+.t-cost { font-family: var(--mono); font-size: 10px; color: var(--dim2); }
+.bico {
+  background: var(--s2); border: 1px solid var(--b2); border-radius: 6px;
+  padding: 5px 9px; color: var(--dim); font-size: 13px; cursor: pointer; line-height: 1;
+  transition: color .12s;
+}
+.bico:hover { color: var(--ink); }
+
+/* ─────────────────────────────────────────
+   MAIN LAYOUT — 3 COLUMNS
+───────────────────────────────────────── */
+.main {
+  flex: 1; overflow: hidden;
+  display: grid;
+  grid-template-columns: 240px 1fr 320px;
+}
+
+/* ── LEFT PANEL ── */
+.left-col {
+  border-right: 1px solid var(--b1);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+.lc-scroll { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+/* config section */
+.cs { border: 1px solid var(--b2); border-radius: var(--r); overflow: hidden; }
+.cs-hd {
+  padding: 7px 10px; background: var(--s2);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--b1);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.cs-body { padding: 10px; display: flex; flex-direction: column; gap: 7px; background: var(--s1); }
+
+.cr label {
+  display: block; font-family: var(--mono); font-size: 9px; color: var(--dim);
+  letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px;
+}
+.cr input, .cr select {
+  width: 100%; background: var(--bg); border: 1px solid var(--b2);
+  border-radius: 6px; padding: 7px 9px; color: var(--ink);
+  font-family: var(--mono); font-size: 10px; outline: none; transition: border-color .15s;
+}
+.cr input:focus { border-color: var(--ac); }
+.cr input::placeholder { color: var(--dim2); }
+
+.sl-row { display: flex; align-items: center; gap: 7px; }
+.sl-track { flex: 1; accent-color: var(--ac); cursor: pointer; }
+.sl-val { font-family: var(--mono); font-size: 10px; color: var(--ac); min-width: 30px; text-align: right; }
+
+/* mini preset switcher */
+.preset-mini { display: flex; flex-direction: column; gap: 4px; }
+.pm-btn {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-radius: 7px; border: 1px solid var(--b2); background: transparent;
+  cursor: pointer; transition: all .15s; color: var(--dim); font-family: var(--sans);
+  font-size: 12px; font-weight: 600;
+}
+.pm-btn:hover { border-color: var(--b3); color: var(--ink); }
+.pm-btn.active { border-color: var(--ac); background: var(--ac-d); color: var(--ink); }
+.pm-ico { font-size: 14px; }
+
+/* stat row */
+.stat-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat-item { flex: 1; background: var(--s2); border: 1px solid var(--b2); border-radius: 6px; padding: 7px 9px; }
+.stat-v { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1; }
+.stat-v.ac { color: var(--ac); }
+.stat-l { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); margin-top: 2px; }
+
+/* notes */
+.notes-list { display: flex; flex-direction: column; gap: 3px; max-height: 140px; overflow-y: auto; }
+.note-row {
+  display: flex; gap: 5px; padding: 5px 8px; border-radius: 5px;
+  align-items: flex-start;
+}
+.note-row.rule { background: rgba(0,229,160,.06); border: 1px solid rgba(0,229,160,.12); }
+.note-row.correction { background: rgba(255,184,48,.06); border: 1px solid rgba(255,184,48,.12); }
+.note-row.general { background: var(--s2); border: 1px solid var(--b2); }
+.note-ico { font-size: 10px; flex-shrink: 0; padding-top: 1px; }
+.note-txt { font-size: 11px; color: var(--ink); line-height: 1.4; flex: 1; }
+.note-del { background: none; border: none; color: var(--dim2); cursor: pointer; font-size: 11px; }
+.note-del:hover { color: var(--bad); }
+.notes-inp { display: flex; gap: 4px; margin-top: 5px; }
+.n-sel { background: var(--bg); border: 1px solid var(--b2); border-radius: 5px; padding: 5px; color: var(--dim); font-family: var(--mono); font-size: 9px; outline: none; }
+.n-inp { flex: 1; background: var(--bg); border: 1px solid var(--b2); border-radius: 5px; padding: 5px 8px; color: var(--ink); font-family: var(--sans); font-size: 11px; outline: none; }
+.n-inp:focus { border-color: var(--ac); }
+.n-inp::placeholder { color: var(--dim2); }
+.n-add { padding: 5px 9px; background: var(--ac-d); border: 1px solid var(--ac-b); border-radius: 5px; color: var(--ac); font-family: var(--mono); font-size: 9px; cursor: pointer; }
+
+/* ── CENTER PANEL ── */
+.center-col {
+  display: flex; flex-direction: column; overflow: hidden;
+  border-right: 1px solid var(--b1);
+}
+
+/* THE DYNAMIC AI CARD — takes most space */
+.main-card-wrap {
+  padding: 16px; flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+.main-card {
+  border-radius: 14px; border: 1px solid var(--b2);
+  background: var(--s1); overflow: hidden;
+  transition: border-color .4s, box-shadow .4s;
+  position: relative;
+}
+
+/* color accent bar on left */
+.main-card::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--card-color, var(--ac));
+  transition: background .4s;
+}
+
+.main-card.active {
+  border-color: var(--card-color, var(--ac));
+  box-shadow: 0 0 32px rgba(var(--card-rgb, 0,229,160), .06);
+}
+
+.mc-top {
+  padding: 14px 16px 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.mc-type {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--card-color, var(--ac));
+}
+.mc-type-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--card-color, var(--ac));
+}
+.main-card.active .mc-type-dot { animation: blink 2s infinite; }
+
+.mc-actions { display: flex; gap: 5px; }
+.mc-btn {
+  background: none; border: none; color: var(--dim); font-size: 13px;
+  cursor: pointer; padding: 3px 6px; border-radius: 4px; transition: all .12s;
+}
+.mc-btn:hover { color: var(--ink); background: var(--b2); }
+
+/* THE BIG SUGGESTION TEXT */
+.mc-body { padding: 0 16px 16px; }
+.mc-text {
+  font-size: 20px; font-weight: 700; line-height: 1.45;
+  color: var(--ink); transition: all .3s;
+}
+.mc-text.idle { font-size: 15px; font-weight: 400; color: var(--dim); font-style: italic; }
+.mc-why {
+  margin-top: 8px; font-size: 12px; color: var(--dim); line-height: 1.5;
+  padding-top: 8px; border-top: 1px solid var(--b2);
+}
+
+/* urgency bar */
+.mc-urgency {
+  height: 2px; background: var(--b2); margin: 0 16px 12px;
+  border-radius: 1px; overflow: hidden;
+}
+.mc-urgency-fill {
+  height: 100%; border-radius: 1px;
+  background: var(--card-color, var(--ac));
+  transition: width .6s ease;
+}
+
+/* Mark used & refresh */
+.mc-footer {
+  padding: 8px 16px 12px;
+  display: flex; align-items: center; gap: 8px;
+  border-top: 1px solid var(--b1);
+}
+.mc-use-btn {
+  padding: 6px 14px; background: var(--card-color, var(--ac));
+  color: #000; border: none; border-radius: 6px;
+  font-family: var(--sans); font-weight: 700; font-size: 12px;
+  cursor: pointer; transition: opacity .15s; flex-shrink: 0;
+}
+.mc-use-btn:hover { opacity: .85; }
+.mc-skip-btn {
+  padding: 6px 12px; background: none; border: 1px solid var(--b2);
+  border-radius: 6px; color: var(--dim); font-family: var(--sans);
+  font-size: 12px; cursor: pointer; transition: all .12s;
+}
+.mc-skip-btn:hover { border-color: var(--b3); color: var(--ink); }
+.mc-used-lbl { font-family: var(--mono); font-size: 9px; color: var(--dim2); margin-left: auto; }
+
+/* THINKING state */
+.main-thinking {
+  display: none; align-items: center; gap: 8px;
+  padding: 12px 16px; font-family: var(--mono); font-size: 10px;
+  color: var(--ac); letter-spacing: 1px;
+}
+.main-thinking.on { display: flex; }
+
+/* TRANSCRIPT — scrollable below the card */
+.transcript-wrap {
+  flex: 1; overflow: hidden; display: flex; flex-direction: column;
+}
+.transcript-hd {
+  padding: 8px 14px; border-top: 1px solid var(--b1); border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--s1); flex-shrink: 0;
+}
+.transcript-lbl {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--dim);
+}
+
+.transcript-scroll {
+  flex: 1; overflow-y: auto; padding: 10px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.transcript-scroll::-webkit-scrollbar { width: 2px; }
+
+.t-empty {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 100%; gap: 8px; color: var(--dim);
+  text-align: center; padding: 20px;
+}
+.t-empty-ico { font-size: 28px; opacity: .2; }
+.t-empty p { font-size: 12px; line-height: 1.6; }
+
+.t-msg {
+  display: flex; gap: 8px; animation: msgIn .2s ease;
+  padding: 3px 0;
+}
+@keyframes msgIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+
+.t-speaker {
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  padding-top: 2px; flex-shrink: 0; min-width: 52px; text-align: right;
+}
+.t-msg.you .t-speaker { color: var(--ac); }
+.t-msg.them .t-speaker { color: var(--c-fact); }
+
+.t-bubble {
+  padding: 5px 10px; border-radius: 8px; font-size: 13px; line-height: 1.5;
+}
+.t-msg.you .t-bubble {
+  background: var(--ac-d); border: 1px solid var(--ac-b); color: var(--ink);
+}
+.t-msg.them .t-bubble {
+  background: rgba(68,138,255,.08); border: 1px solid rgba(68,138,255,.18); color: var(--ink);
+}
+.t-ts { font-family: var(--mono); font-size: 9px; color: var(--dim2); padding-top: 5px; flex-shrink: 0; }
+
+/* COMMAND BAR */
+.cmd-bar {
+  padding: 8px 14px; border-top: 1px solid var(--b1);
+  background: var(--s1); display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.cmd-prefix { font-family: var(--mono); font-size: 14px; color: var(--ac); font-weight: 700; flex-shrink: 0; }
+.cmd-inp {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--ink); font-family: var(--mono); font-size: 12px;
+}
+.cmd-inp::placeholder { color: var(--dim2); }
+.cmd-lbl { font-family: var(--mono); font-size: 9px; color: var(--dim2); flex-shrink: 0; }
+
+/* ── RIGHT PANEL — CONTEXT CARDS ── */
+.right-col {
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+.right-hd {
+  padding: 10px 12px; border-bottom: 1px solid var(--b1);
+  background: var(--s1); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.right-hd-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); }
+
+/* Context cards — smaller, supporting */
+.ctx-cards { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.ctx-cards::-webkit-scrollbar { width: 2px; }
+
+.ctx-card {
+  border: 1px solid var(--b2); border-radius: 9px;
+  background: var(--s1); overflow: hidden;
+  transition: border-color .2s; cursor: pointer;
+}
+.ctx-card:hover { border-color: var(--b3); }
+.ctx-card.fresh { border-color: var(--card-color, var(--ac)); }
+.ctx-card-hd {
+  padding: 8px 11px 5px; display: flex;
+  align-items: center; justify-content: space-between;
+}
+.ctx-card-type {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; display: flex; align-items: center; gap: 5px;
+}
+.ctx-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.ctx-card-refresh {
+  background: none; border: none; color: var(--dim); font-size: 11px;
+  cursor: pointer; padding: 1px 4px; transition: color .12s;
+}
+.ctx-card-refresh:hover { color: var(--ink); }
+.ctx-card-body { padding: 0 11px 10px; font-size: 12px; line-height: 1.5; color: var(--ink); }
+.ctx-card-body.idle { color: var(--dim); font-style: italic; font-size: 11px; }
+
+/* GOAL PROGRESS */
+.goal-section {
+  padding: 10px 12px; border-top: 1px solid var(--b1); flex-shrink: 0;
+}
+.goal-sec-lbl {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--dim); margin-bottom: 6px;
+}
+.goal-track { height: 6px; background: var(--b2); border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
+.goal-fill { height: 100%; border-radius: 3px; background: var(--good); transition: width .7s ease, background .5s; }
+.goal-pct { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--good); }
+
+/* ─────────────────────────────────────────
+   BOTTOM BAR
+───────────────────────────────────────── */
+.bottom-bar {
+  border-top: 1px solid var(--b1); background: var(--s1);
+  display: flex; align-items: stretch; height: 60px; flex-shrink: 0;
+}
+
+.audio-ctrl {
+  display: flex; gap: 6px; align-items: center;
+  padding: 0 14px; border-right: 1px solid var(--b1); flex-shrink: 0;
+}
+
+.src-btn {
+  display: flex; align-items: center; gap: 5px; padding: 6px 12px;
+  border-radius: 7px; border: 1px solid var(--b2); background: var(--s2);
+  color: var(--dim); font-family: var(--mono); font-size: 9px;
+  letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+  transition: all .15s; white-space: nowrap;
+}
+.src-btn.on-you { background: var(--ac-d); border-color: var(--ac-b); color: var(--ac); }
+.src-btn.on-them { background: rgba(68,138,255,.09); border-color: rgba(68,138,255,.22); color: var(--c-fact); }
+.src-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.src-btn.on-you .src-dot, .src-btn.on-them .src-dot { animation: blink 1s infinite; }
+
+/* vol bars */
+.vol-col { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 10px; }
+.vol-row { display: flex; gap: 2px; align-items: flex-end; height: 18px; }
+.vb { width: 3px; background: var(--b3); border-radius: 1px; height: 2px; transition: height .07s, background .07s; }
+.vb.y { background: var(--ac); }
+.vb.t { background: var(--c-fact); }
+
+/* chunk bars */
+.chunk-col {
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 0 12px; border-right: 1px solid var(--b1); min-width: 100px; flex-shrink: 0;
+}
+.cb-track { height: 2px; background: var(--b2); border-radius: 1px; overflow: hidden; }
+.cb-fill { height: 100%; border-radius: 1px; width: 0%; transition: width .3s linear; }
+.cb-fill.y { background: var(--ac); }
+.cb-fill.t { background: var(--c-fact); }
+.cb-lbl { font-family: var(--mono); font-size: 8px; color: var(--dim2); }
+
+/* stats */
+.b-stats {
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 14px; border-right: 1px solid var(--b1); flex-shrink: 0;
+}
+.bs { display: flex; flex-direction: column; gap: 2px; }
+.bsv { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1; }
+.bsv.y { color: var(--ac); }
+.bsv.t { color: var(--c-fact); }
+.bsl { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.b-sep { width: 1px; height: 26px; background: var(--b2); }
+
+/* noise count */
+.noise-badge {
+  display: flex; flex-direction: column; gap: 2px; padding: 0 10px;
+  border-right: 1px solid var(--b1); flex-shrink: 0; cursor: pointer;
+}
+
+/* ─────────────────────────────────────────
+   GOAL MODAL
+───────────────────────────────────────── */
+.modal-bg {
+  display: none; position: fixed; inset: 0;
+  background: rgba(7,7,14,.88); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.modal-bg.open { display: flex; }
+.modal-box {
+  background: var(--s1); border: 1px solid var(--b2);
+  border-radius: 14px; padding: 24px; width: 460px; max-width: 90vw;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.modal-t { font-size: 18px; font-weight: 800; color: #fff; }
+.modal-s { font-size: 13px; color: var(--dim); line-height: 1.6; }
+.modal-inp {
+  width: 100%; background: var(--bg); border: 1px solid var(--b2);
+  border-radius: 8px; padding: 11px 13px; color: var(--ink);
+  font-family: var(--sans); font-size: 13px; outline: none;
+  resize: vertical; min-height: 70px; line-height: 1.5;
+}
+.modal-inp:focus { border-color: var(--ac); }
+.modal-btns { display: flex; gap: 8px; }
+.modal-ok { padding: 10px 20px; background: var(--ac); color: #000; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
+.modal-cancel { padding: 10px 16px; background: none; border: 1px solid var(--b2); border-radius: 8px; color: var(--dim); font-size: 13px; cursor: pointer; }
+
+/* EXPORT */
+.exp-bg { display: none; position: fixed; inset: 0; background: rgba(7,7,14,.88); z-index: 200; align-items: center; justify-content: center; }
+.exp-bg.open { display: flex; }
+.exp-box { background: var(--s1); border: 1px solid var(--b2); border-radius: 12px; padding: 20px; width: 500px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px; }
+.exp-t { font-size: 16px; font-weight: 800; color: #fff; }
+.exp-area { background: var(--bg); border: 1px solid var(--b2); border-radius: 7px; padding: 12px; font-family: var(--mono); font-size: 10px; line-height: 1.6; color: var(--ink); max-height: 260px; overflow-y: auto; white-space: pre-wrap; }
+.exp-btns { display: flex; gap: 7px; }
+.eb { padding: 8px 14px; border-radius: 7px; font-family: var(--mono); font-size: 9px; letter-spacing: 1px; cursor: pointer; border: 1px solid var(--b2); background: none; color: var(--dim); }
+.eb.p { background: var(--ac-d); color: var(--ac); border-color: var(--ac-b); }
+
+/* NOISE LOG */
+.noise-log {
+  display: none; position: fixed; bottom: 70px; left: 250px;
+  width: 280px; max-height: 200px; background: var(--s1);
+  border: 1px solid var(--b2); border-radius: 10px;
+  flex-direction: column; overflow: hidden; z-index: 100;
+  box-shadow: 0 6px 24px rgba(0,0,0,.5);
+}
+.noise-log.open { display: flex; }
+.nl-hd { padding: 7px 12px; background: var(--s2); border-bottom: 1px solid var(--b1); display: flex; justify-content: space-between; align-items: center; }
+.nl-t { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.nl-close { background: none; border: none; color: var(--dim); cursor: pointer; font-size: 13px; }
+.nl-scroll { flex: 1; overflow-y: auto; padding: 6px 12px; }
+.nl-entry { font-family: var(--mono); font-size: 9px; color: var(--dim); padding: 2px 0; border-bottom: 1px solid var(--b1); }
+.nl-entry span { color: var(--bad); margin-right: 4px; }
+
+/* TOASTS */
+.err-t { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%) translateY(60px); background: rgba(255,69,96,.12); border: 1px solid rgba(255,69,96,.4); color: var(--bad); padding: 8px 16px; border-radius: 7px; font-size: 11px; font-family: var(--mono); z-index: 9999; transition: transform .25s; max-width: 90vw; text-align: center; }
+.err-t.show { transform: translateX(-50%) translateY(0); }
+.ok-t { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--ac-d); border: 1px solid var(--ac-b); color: var(--ac); padding: 8px 16px; border-radius: 7px; font-size: 11px; font-family: var(--mono); z-index: 9999; transition: transform .25s; max-width: 90vw; text-align: center; }
+.ok-t.show { transform: translateX(-50%) translateY(0); }
+
+/* ANIMATIONS */
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.2} }
+.dots span { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; margin: 0 1px; animation: dotB 1.2s infinite ease-in-out; }
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dotB{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+@keyframes cardPop { 0%{transform:scale(.98);opacity:.6} 100%{transform:scale(1);opacity:1} }
+.card-pop { animation: cardPop .3s ease; }
+</style>
+</head>
+<body>
+
+<!-- ═══ SETUP ═══ -->
+<div id="setup">
+  <div class="setup-grid">
+
+    <!-- LEFT: logo + preset -->
+    <div class="setup-left">
+      <div>
+        <div class="s-logo">Neo<em>Talk</em></div>
+        <div class="s-tagline">AI który słyszy rozmowę w czasie rzeczywistym i podpowiada co powiedzieć — żebyś osiągnął swój cel.</div>
+      </div>
+
+      <div>
+        <div class="preset-label">Wybierz tryb pracy</div>
+        <div class="preset-grid">
+          <div class="preset-card active" data-preset="stream" onclick="selectPreset('stream',this)">
+            <div class="preset-icon">🎙</div>
+            <div class="preset-name">Streamer</div>
+            <div class="preset-desc">Angażuj czat, buduj energię, żarty w odpowiednim momencie</div>
+          </div>
+          <div class="preset-card" data-preset="sales" onclick="selectPreset('sales',this)">
+            <div class="preset-icon">💼</div>
+            <div class="preset-name">Sprzedaż</div>
+            <div class="preset-desc">Zamknij deal, rozbroij obiekcje, pytaj o potrzeby</div>
+          </div>
+          <div class="preset-card" data-preset="speaker" onclick="selectPreset('speaker',this)">
+            <div class="preset-icon">🎤</div>
+            <div class="preset-name">Speaker</div>
+            <div class="preset-desc">Tempo, przejścia, angażuj publiczność, nie trać wątku</div>
+          </div>
+          <div class="preset-card" data-preset="podcast" onclick="selectPreset('podcast',this)">
+            <div class="preset-icon">🎧</div>
+            <div class="preset-name">Podcast / Audycja</div>
+            <div class="preset-desc">Pytania, flow rozmowy, ciekawostki, prowadź gościa</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sblock">
+        <div class="sblock-hd">🎯 Cel sesji</div>
+        <div class="sblock-body">
+          <div class="f">
+            <textarea id="cfg-goal" placeholder="np. Umówić spotkanie z klientem nie rozmawiając o cenie. Zrozumieć jego potrzeby zanim cokolwiek zaproponuję."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="sblock">
+        <div class="sblock-hd">🔊 Źródło audio</div>
+        <div class="sblock-body">
+          <div class="audio-toggle">
+            <div class="audio-opt active" data-audio="mic" onclick="selectAudio('mic',this)">
+              <div class="audio-opt-icon">🎙</div>
+              <div class="audio-opt-name">Tylko mikrofon</div>
+              <div class="audio-opt-desc">Stream, prezentacja, monolog</div>
+            </div>
+            <div class="audio-opt" data-audio="both" onclick="selectAudio('both',this)">
+              <div class="audio-opt-icon">🔁</div>
+              <div class="audio-opt-name">Mikrofon + System</div>
+              <div class="audio-opt-desc">Rozmowa z kimś, sprzedaż, podcast</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: keys + profile -->
+    <div class="setup-right">
+      <div class="sblock">
+        <div class="sblock-hd">🔑 API Keys</div>
+        <div class="sblock-body">
+          <div class="f"><label>OpenAI (Whisper — transkrypcja)</label>
+            <input type="password" id="cfg-openai" placeholder="sk-..." autocomplete="off"/>
+            <div class="hint"><a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com →</a></div>
+          </div>
+          <div class="f"><label>Anthropic (Claude — coaching)</label>
+            <input type="password" id="cfg-anthropic" placeholder="sk-ant-..." autocomplete="off"/>
+            <div class="hint"><a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com →</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sblock">
+        <div class="sblock-hd">👤 Profil</div>
+        <div class="sblock-body">
+          <div class="frow">
+            <div class="f"><label>Nick / Imię</label><input type="text" id="cfg-name" placeholder="np. PYRA"/></div>
+            <div class="f"><label>Język</label><input type="text" id="cfg-lang" value="pl"/></div>
+          </div>
+          <div class="f"><label>Styl / Persona</label>
+            <textarea id="cfg-persona" placeholder="np. Spokojny, konkretny. Nie cisnę na klienta. Suchy humor w odpowiednim momencie." style="min-height:50px"></textarea>
+          </div>
+          <div class="f"><label>Model Claude</label>
+            <select id="cfg-model">
+              <option value="claude-sonnet-4-20250514">Claude Sonnet 4 (zalecany)</option>
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (szybszy)</option>
+              <option value="claude-opus-4-5">Claude Opus 4.5 (najdokładniejszy)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-launch" onclick="launch()">ROZPOCZNIJ SESJĘ →</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="t-logo">Neo<em>Talk</em></div>
+    <div class="t-sep"></div>
+    <div class="t-preset" id="t-preset">STREAM</div>
+    <div class="t-talking">
+      <div class="t-pill" id="pill-you"><div class="t-pdot"></div><span id="pill-you-lbl">TY</span></div>
+      <div class="t-pill" id="pill-them" style="display:none"><div class="t-pdot"></div>ON/A</div>
+    </div>
+    <div class="t-goal" onclick="openGoal()">
+      <div class="t-goal-ico">🎯</div>
+      <div class="t-goal-txt" id="t-goal-txt">—</div>
+      <div class="t-goal-edit">✏</div>
+    </div>
+    <div class="t-right">
+      <div class="t-cost" id="t-cost">$0.0000</div>
+      <div class="t-time" id="t-time">00:00:00</div>
+      <button class="bico" onclick="openExport()">⎘</button>
+      <button class="bico" onclick="toggleNoise()">🐛</button>
+      <button class="bico" onclick="goSetup()">⚙</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT: config + notes -->
+    <div class="left-col">
+      <div class="lc-scroll">
+
+        <!-- Preset switcher -->
+        <div class="cs">
+          <div class="cs-hd">Tryb</div>
+          <div class="cs-body">
+            <div class="preset-mini" id="preset-mini">
+              <div class="pm-btn active" data-p="stream" onclick="switchPreset('stream',this)"><span class="pm-ico">🎙</span>Streamer</div>
+              <div class="pm-btn" data-p="sales" onclick="switchPreset('sales',this)"><span class="pm-ico">💼</span>Sprzedaż</div>
+              <div class="pm-btn" data-p="speaker" onclick="switchPreset('speaker',this)"><span class="pm-ico">🎤</span>Speaker</div>
+              <div class="pm-btn" data-p="podcast" onclick="switchPreset('podcast',this)"><span class="pm-ico">🎧</span>Podcast</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Params -->
+        <div class="cs">
+          <div class="cs-hd">Parametry AI</div>
+          <div class="cs-body">
+            <div class="cr">
+              <label>Model</label>
+              <select id="rt-model" onchange="CFG.model=this.value">
+                <option value="claude-sonnet-4-20250514">Sonnet 4</option>
+                <option value="claude-haiku-4-5-20251001">Haiku 4.5</option>
+                <option value="claude-opus-4-5">Opus 4.5</option>
+              </select>
+            </div>
+            <div class="cr">
+              <label>Odśwież co N wiad. <span id="ref-v" style="color:var(--ac)">2</span></label>
+              <div class="sl-row">
+                <input type="range" class="sl-track" id="sl-ref" min="1" max="8" value="2" step="1" oninput="CFG.refreshEvery=+this.value;document.getElementById('ref-v').textContent=this.value"/>
+                <div class="sl-val" id="ref-d">2</div>
+              </div>
+            </div>
+            <div class="cr">
+              <label>Kontekst wiadomości <span id="ctx-v" style="color:var(--ac)">10</span></label>
+              <div class="sl-row">
+                <input type="range" class="sl-track" id="sl-ctx" min="3" max="25" value="10" step="1" oninput="CFG.ctxMsgs=+this.value;document.getElementById('ctx-v').textContent=this.value"/>
+                <div class="sl-val" id="ctx-d">10</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="cs">
+          <div class="cs-hd">Statystyki</div>
+          <div class="cs-body">
+            <div class="stat-row">
+              <div class="stat-item"><div class="stat-v ac" id="st-you">0</div><div class="stat-l">Ty słów</div></div>
+              <div class="stat-item"><div class="stat-v" id="st-them">0</div><div class="stat-l">On słów</div></div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-item"><div class="stat-v" id="st-runs">0</div><div class="stat-l">AI calls</div></div>
+              <div class="stat-item"><div class="stat-v" id="st-noise">0</div><div class="stat-l">Filtr.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="cs">
+          <div class="cs-hd">
+            <span>Zasady & Notatki</span>
+            <span id="notes-cnt" style="color:var(--dim2);font-family:var(--mono);font-size:9px">0</span>
+          </div>
+          <div class="cs-body">
+            <div class="notes-list" id="notes-list">
+              <div style="font-size:10px;color:var(--dim2);text-align:center;padding:4px">Brak zasad</div>
+            </div>
+            <div class="notes-inp">
+              <select class="n-sel" id="n-type"><option value="rule">📌</option><option value="correction">⚡</option><option value="general">📝</option></select>
+              <input class="n-inp" id="n-inp" type="text" placeholder="zasada dla AI..." onkeydown="if(event.key==='Enter')addNote()"/>
+              <button class="n-add" onclick="addNote()">+</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CENTER: main card + transcript + cmd -->
+    <div class="center-col">
+
+      <!-- MAIN DYNAMIC AI CARD -->
+      <div class="main-card-wrap">
+        <div class="main-card" id="main-card">
+          <div class="mc-top">
+            <div class="mc-type" id="mc-type"><div class="mc-type-dot"></div><span id="mc-type-lbl">OCZEKIWANIE</span></div>
+            <div class="mc-actions">
+              <button class="mc-btn" onclick="refreshMainCard()" title="Odśwież">↻</button>
+              <button class="mc-btn" onclick="openGoal()" title="Zmień cel">🎯</button>
+            </div>
+          </div>
+          <div class="mc-urgency"><div class="mc-urgency-fill" id="mc-urgency" style="width:0%"></div></div>
+          <div class="mc-body">
+            <div class="mc-text idle" id="mc-text">Włącz nagrywanie — AI przeanalizuje kontekst rozmowy i poda najważniejszą podpowiedź teraz.</div>
+            <div class="mc-why" id="mc-why" style="display:none"></div>
+          </div>
+          <div class="mc-footer">
+            <button class="mc-use-btn" onclick="useMainCard()">✓ UŻYTO</button>
+            <button class="mc-skip-btn" onclick="refreshMainCard()">↻ INNE</button>
+            <div class="mc-used-lbl" id="mc-used-lbl"></div>
+          </div>
+        </div>
+
+        <div class="main-thinking" id="main-thinking">
+          <div class="dots"><span></span><span></span><span></span></div>
+          AI analizuje kontekst rozmowy...
+        </div>
+      </div>
+
+      <!-- TRANSCRIPT -->
+      <div class="transcript-wrap">
+        <div class="transcript-hd">
+          <div class="transcript-lbl">Transkrypt</div>
+          <div style="display:flex;gap:6px">
+            <span style="font-family:var(--mono);font-size:9px;color:var(--dim)" id="word-lbl">0 słów</span>
+            <button class="bico" onclick="clearTranscript()" style="padding:2px 7px;font-size:11px">🗑</button>
+          </div>
+        </div>
+        <div class="transcript-scroll" id="transcript-scroll">
+          <div class="t-empty" id="t-empty">
+            <div class="t-empty-ico">💬</div>
+            <p>Nagrywanie pojawi się tutaj.<br>AI analizuje każdy fragment i dostosowuje podpowiedź.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMMAND BAR -->
+      <div class="cmd-bar">
+        <div class="cmd-prefix">›</div>
+        <input class="cmd-inp" id="cmd-inp" placeholder="/cel /zasada /tryb /odśwież — lub wpisz cokolwiek jako notatkę" onkeydown="cmdKey(event)"/>
+        <div class="cmd-lbl" id="cmd-lbl">ENTER ↵</div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: context cards + goal -->
+    <div class="right-col">
+      <div class="right-hd">
+        <div class="right-hd-lbl">Podpowiedzi kontekstowe</div>
+        <button class="bico" onclick="refreshCtxCards()" style="padding:2px 7px;font-size:11px">↻</button>
+      </div>
+
+      <div class="ctx-cards" id="ctx-cards">
+        <!-- ctx cards rendered dynamically -->
+        <div class="ctx-card" id="ctx-0">
+          <div class="ctx-card-hd">
+            <div class="ctx-card-type" style="color:var(--c-joke)"><div class="ctx-dot"></div>😂 ŻART / KOMENTARZ</div>
+            <button class="ctx-card-refresh" onclick="refreshCtxCard(0)">↻</button>
+          </div>
+          <div class="ctx-card-body idle" id="ctx-0-txt">Nagrywaj żeby AI dopasował podpowiedź.</div>
+        </div>
+        <div class="ctx-card" id="ctx-1">
+          <div class="ctx-card-hd">
+            <div class="ctx-card-type" style="color:var(--c-fact)"><div class="ctx-dot"></div>🤔 CIEKAWOSTKA</div>
+            <button class="ctx-card-refresh" onclick="refreshCtxCard(1)">↻</button>
+          </div>
+          <div class="ctx-card-body idle" id="ctx-1-txt">Nagrywaj żeby AI dopasował podpowiedź.</div>
+        </div>
+        <div class="ctx-card" id="ctx-2">
+          <div class="ctx-card-hd">
+            <div class="ctx-card-type" style="color:var(--c-move)"><div class="ctx-dot"></div>📋 NASTĘPNY RUCH</div>
+            <button class="ctx-card-refresh" onclick="refreshCtxCard(2)">↻</button>
+          </div>
+          <div class="ctx-card-body idle" id="ctx-2-txt">Nagrywaj żeby AI dopasował podpowiedź.</div>
+        </div>
+      </div>
+
+      <div class="goal-section">
+        <div class="goal-sec-lbl">Realizacja celu</div>
+        <div class="goal-track"><div class="goal-fill" id="goal-fill" style="width:0%"></div></div>
+        <div class="goal-pct" id="goal-pct">0%</div>
+      </div>
+    </div>
+
+  </div><!-- end main -->
+
+  <!-- BOTTOM BAR -->
+  <div class="bottom-bar">
+
+    <div class="audio-ctrl">
+      <button class="src-btn" id="btn-mic" onclick="toggleMic()"><div class="src-dot"></div>🎙 TY</button>
+      <button class="src-btn" id="btn-sys" onclick="toggleSys()" style="display:none"><div class="src-dot"></div>🔊 ON/A</button>
+    </div>
+
+    <div class="vol-col">
+      <div class="vol-row" id="vol-you"></div>
+      <div class="vol-row" id="vol-them" style="display:none"></div>
+    </div>
+
+    <div class="chunk-col">
+      <div class="cb-track"><div class="cb-fill y" id="cb-y"></div></div>
+      <div class="cb-lbl" id="cb-y-lbl">MIC —</div>
+      <div class="cb-track" style="display:none" id="cb-t-wrap"><div class="cb-fill t" id="cb-t"></div></div>
+      <div class="cb-lbl" id="cb-t-lbl" style="display:none">SYS —</div>
+    </div>
+
+    <div class="b-stats">
+      <div class="bs"><div class="bsv y" id="b-you">0</div><div class="bsl">Ty słów</div></div>
+      <div class="b-sep"></div>
+      <div class="bs"><div class="bsv t" id="b-them">0</div><div class="bsl">On słów</div></div>
+      <div class="b-sep"></div>
+      <div class="bs"><div class="bsv" id="b-msgs">0</div><div class="bsl">Wiad.</div></div>
+      <div class="b-sep"></div>
+      <div class="bs" style="cursor:pointer" onclick="toggleNoise()">
+        <div class="bsv" id="b-noise" style="color:var(--dim)">0</div>
+        <div class="bsl">Filtr.</div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- end app -->
+
+<!-- MODALS -->
+<div class="modal-bg" id="goal-modal" onclick="if(event.target===this)closeGoal()">
+  <div class="modal-box">
+    <div class="modal-t">🎯 Cel Sesji</div>
+    <div class="modal-s">AI ocenia każdą wypowiedź pod kątem tego celu i dostosowuje podpowiedzi.</div>
+    <textarea class="modal-inp" id="goal-inp" placeholder="Opisz cel tej rozmowy..."></textarea>
+    <div class="modal-btns">
+      <button class="modal-ok" onclick="saveGoal()">ZAPISZ</button>
+      <button class="modal-cancel" onclick="closeGoal()">ANULUJ</button>
+    </div>
+  </div>
+</div>
+
+<div class="exp-bg" id="exp-bg" onclick="if(event.target===this)closeExport()">
+  <div class="exp-box">
+    <div class="exp-t">Eksport Sesji</div>
+    <div class="exp-area" id="exp-area"></div>
+    <div class="exp-btns">
+      <button class="eb p" onclick="dlExport()">⎘ POBIERZ</button>
+      <button class="eb" onclick="cpExport()">KOPIUJ</button>
+      <button class="eb" onclick="closeExport()" style="margin-left:auto">ZAMKNIJ</button>
+    </div>
+  </div>
+</div>
+
+<div class="noise-log" id="noise-log">
+  <div class="nl-hd"><div class="nl-t">🐛 Artefakty (<span id="nl-cnt">0</span>)</div><button class="nl-close" onclick="toggleNoise()">×</button></div>
+  <div class="nl-scroll" id="nl-scroll"><div style="font-size:9px;color:var(--dim2);padding:5px">Brak</div></div>
+</div>
+
+<div class="err-t" id="err-t"></div>
+<div class="ok-t" id="ok-t"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// PRESETS
+// ══════════════════════════════════════════════
+const PRESETS = {
+  stream: {
+    name: 'STREAMER', icon: '🎙',
+    color: '#00e5a0', rgb: '0,229,160',
+    goal_placeholder: 'np. Utrzymać energię i angażować czat przez 3 godziny',
+    system: `Jesteś AI Coachem dla streamera "{{name}}".
+Persona: {{persona}}
+Cel streamu: {{goal}}
+Zasady: {{notes}}
+
+Słyszysz na żywo co mówi streamer. Analizujesz kontekst i decydujesz co mu teraz podpowiedzieć.
+
+Typy podpowiedzi które możesz dać:
+- joke: gotowy żart lub zabawny komentarz
+- fact: ciekawostka pasująca do tematu
+- energy: jak podnieść energię i tempo  
+- hook: zdanie które zatrzyma widza
+- engage: pytanie lub wyzwanie do czatu
+- move: co zrobić w grze / w streamie teraz
+
+Odpowiedz TYLKO JSON:
+{
+  "type": "joke|fact|energy|hook|engage|move",
+  "urgency": 0-100,
+  "headline": "gotowe zdanie do powiedzenia (max 15 słów)",
+  "why": "dlaczego teraz (max 10 słów)",
+  "score": 0-100
+}`,
+    ctx_prompts: [
+      { label: '😂 ŻART', prompt: 'Podaj JEDEN gotowy żart pasujący do tematu rozmowy (max 2 zdania).' },
+      { label: '🔥 HOOK', prompt: 'Podaj JEDNO zdanie które zatrzyma widza przed wyjściem ze streamu.' },
+      { label: '💬 CZAT', prompt: 'Podaj JEDNO pytanie lub wyzwanie do czatu które teraz zaangażuje.' }
+    ]
+  },
+
+  sales: {
+    name: 'SPRZEDAŻ', icon: '💼',
+    color: '#ff4560', rgb: '255,69,96',
+    goal_placeholder: 'np. Umówić demo. Nie rozmawiać o cenie. Zrozumieć problem klienta.',
+    system: `Jesteś AI Coachem dla handlowca "{{name}}".
+Persona: {{persona}}
+Cel sprzedażowy: {{goal}}
+Zasady: {{notes}}
+
+Słyszysz rozmowę z klientem. Analizujesz co się dzieje i dajesz najważniejszą podpowiedź.
+
+Typy:
+- question: pytanie które odkryje potrzebę klienta
+- close: moment na zamknięcie / przejście do następnego kroku
+- objection: jak rozbroić obiekcję którą właśnie usłyszałeś
+- fact: ciekawostka lub social proof pasujący do rozmowy
+- move: co teraz powiedzieć żeby pchnąć rozmowę do przodu
+- silence: milcz — klient jest gotowy do decyzji
+
+Odpowiedz TYLKO JSON:
+{
+  "type": "question|close|objection|fact|move|silence",
+  "urgency": 0-100,
+  "headline": "gotowe zdanie lub akcja (max 15 słów)",
+  "why": "dlaczego teraz (max 10 słów)",
+  "score": 0-100
+}`,
+    ctx_prompts: [
+      { label: '❓ PYTANIE', prompt: 'Podaj JEDNO pytanie które odkryje potrzebę lub problem klienta (max 1 zdanie).' },
+      { label: '🎯 ZAMKNIĘCIE', prompt: 'Czy to dobry moment na zamknięcie? Jeśli tak — podaj zdanie do powiedzenia.' },
+      { label: '🛡 OBIEKCJA', prompt: 'Jak rozbroić ostatnią obiekcję lub wątpliwość klienta (max 2 zdania).' }
+    ]
+  },
+
+  speaker: {
+    name: 'SPEAKER', icon: '🎤',
+    color: '#b388ff', rgb: '179,136,255',
+    goal_placeholder: 'np. Zaangażować 200 osób w sali. Przekonać do konkretnej tezy. Dostać owację na stojąco.',
+    system: `Jesteś AI Coachem dla mówcy "{{name}}".
+Persona: {{persona}}
+Cel wystąpienia: {{goal}}
+Zasady: {{notes}}
+
+Słyszysz co mówi podczas wystąpienia. Analizujesz i dajesz podpowiedź.
+
+Typy:
+- hook: zdanie które przywróci uwagę sali
+- fact: ciekawostka wzmacniająca argument
+- story: wezwanie do opowiedzenia historii / anegdoty
+- pause: moment na pauzę dla efektu
+- energy: podnieś tempo i intensywność
+- transition: jak przejść płynnie do następnego punktu
+- close: zbliżamy się do końca — jak zakończyć z mocą
+
+Odpowiedz TYLKO JSON:
+{
+  "type": "hook|fact|story|pause|energy|transition|close",
+  "urgency": 0-100,
+  "headline": "konkretna wskazówka lub zdanie (max 15 słów)",
+  "why": "dlaczego teraz (max 10 słów)",
+  "score": 0-100
+}`,
+    ctx_prompts: [
+      { label: '🪝 HOOK', prompt: 'Podaj JEDNO zdanie które przykuje uwagę słuchaczy z powrotem (max 1 zdanie).' },
+      { label: '📖 HISTORIA', prompt: 'Zaproponuj krótką anegdotę lub historię pasującą do aktualnego tematu.' },
+      { label: '⏩ PRZEJŚCIE', prompt: 'Jak płynnie przejść do następnego punktu? Podaj konkretne zdanie przejściowe.' }
+    ]
+  },
+
+  podcast: {
+    name: 'PODCAST', icon: '🎧',
+    color: '#00d4ff', rgb: '0,212,255',
+    goal_placeholder: 'np. Wyciągnąć z gościa historię o porażce. Trzymać odcinek do 60 minut. Zostawić słuchacza z konkretną wartością.',
+    system: `Jesteś AI Coachem dla prowadzącego podcast "{{name}}".
+Persona: {{persona}}
+Cel odcinka: {{goal}}
+Zasady: {{notes}}
+
+Słyszysz rozmowę z gościem. Analizujesz i dajesz podpowiedź prowadzącemu.
+
+Typy:
+- question: kolejne pytanie które pogłębi temat
+- followup: doprecyzuj / drąż to co właśnie powiedział gość
+- redirect: gość odszedł od tematu — jak go przywrócić
+- fact: ciekawostka która wzbogaci rozmowę
+- story: poproś gościa o konkretną historię
+- wrap: czas kończyć ten wątek — jak zamknąć
+- energy: rozmowa jest płaska — jak ją ożywić
+
+Odpowiedz TYLKO JSON:
+{
+  "type": "question|followup|redirect|fact|story|wrap|energy",
+  "urgency": 0-100,
+  "headline": "gotowe pytanie lub zdanie (max 15 słów)",
+  "why": "dlaczego teraz (max 10 słów)",
+  "score": 0-100
+}`,
+    ctx_prompts: [
+      { label: '❓ PYTANIE', prompt: 'Podaj JEDNO kolejne pytanie które najlepiej pogłębi tę rozmowę (max 1 zdanie).' },
+      { label: '🔍 DOPRECYZUJ', prompt: 'Gość powiedział coś ciekawego — jak doprecyzować lub drążyć? (max 1 zdanie).' },
+      { label: '🎯 CIEKAWOSTKA', prompt: 'Podaj ciekawostkę lub fakt pasujący do tematu który wzbogaci rozmowę.' }
+    ]
+  }
+};
+
+// TYPE ICONS & COLORS
+const TYPE_META = {
+  joke:       { icon:'😂', label:'ŻART',          color:'#00e5a0' },
+  fact:       { icon:'🤔', label:'CIEKAWOSTKA',   color:'#448aff' },
+  energy:     { icon:'⚡', label:'ENERGIA',       color:'#ff6b35' },
+  hook:       { icon:'🪝', label:'HOOK',          color:'#b388ff' },
+  engage:     { icon:'💬', label:'ANGAŻUJ CZAT',  color:'#00d4ff' },
+  move:       { icon:'📋', label:'RUCH',          color:'#ffb830' },
+  question:   { icon:'❓', label:'PYTANIE',       color:'#00d4ff' },
+  close:      { icon:'🎯', label:'ZAMKNIĘCIE',    color:'#ff4560' },
+  objection:  { icon:'🛡', label:'OBIEKCJA',     color:'#ffb830' },
+  silence:    { icon:'🤫', label:'CISZA',         color:'#b388ff' },
+  story:      { icon:'📖', label:'HISTORIA',      color:'#448aff' },
+  pause:      { icon:'⏸', label:'PAUZA',         color:'#b388ff' },
+  transition: { icon:'⏩', label:'PRZEJŚCIE',    color:'#00e5a0' },
+  followup:   { icon:'🔍', label:'DOPRECYZUJ',   color:'#00d4ff' },
+  redirect:   { icon:'↩', label:'WRÓĆ DO TEMATU',color:'#ffb830' },
+  wrap:       { icon:'🏁', label:'ZAKOŃCZ WĄTEK',color:'#ff4560' },
+};
+
+// ══════════════════════════════════════════════
+// CONFIG & STATE
+// ══════════════════════════════════════════════
+const CFG = {
+  openaiKey:'', anthropicKey:'', name:'Ty', persona:'', lang:'pl',
+  model:'claude-sonnet-4-20250514', goal:'',
+  preset:'stream', audioMode:'mic',
+  refreshEvery:2, ctxMsgs:10, chunkDur:7000,
+  NOISE:['koniec','koniec!','[muzyka]','[music]','[applause]','[oklaski]',
+    'napisy stworzone przez','amara.org','dziękuję za uwagę','dziękuje za uwagę',
+    'do zobaczenia w kolejnym odcinku','dzięki za oglądanie','subskrybuj','subscribe',
+    '[śmiech]','[laughter]','♪','♫','...','.','',' '],
+  MIN_SYS:3, DEDUP:3
+};
+
+const S = {
+  micOn:false, micRec:null, micStream:null, micAna:null, micFrm:null,
+  sysOn:false, sysRec:null, sysStream:null, sysAna:null, sysFrm:null,
+  chunkTimer:null,
+  messages:[], noiseLog:[],
+  youWords:0, themWords:0, msgCount:0, noiseCount:0,
+  apiRuns:0, apiCost:0,
+  goalScore:0, goalSamples:0,
+  mainCard:{ type:'', text:'', why:'', urgency:0, used:0, thinking:false },
+  ctxCards:[{ text:'', used:0 },{ text:'', used:0 },{ text:'', used:0 }],
+  notes:[],
+  lastRefreshMsg:0,
+  timerOn:false, timerSecs:0, timerInt:null,
+  VOL:10,
+  COSTS:{'claude-sonnet-4-20250514':{in:3/1e6,out:15/1e6},'claude-opus-4-5':{in:15/1e6,out:75/1e6},'claude-haiku-4-5-20251001':{in:.8/1e6,out:4/1e6}}
+};
+
+// ══════════════════════════════════════════════
+// SETUP
+// ══════════════════════════════════════════════
+function selectPreset(p, el) {
+  CFG.preset = p;
+  document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  // Update body class for color theme
+  document.body.className = p === 'stream' ? '' : p;
+}
+
+function selectAudio(mode, el) {
+  CFG.audioMode = mode;
+  document.querySelectorAll('.audio-opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function launch() {
+  const ok = document.getElementById('cfg-openai').value.trim();
+  if (!ok.startsWith('sk-')) { showErr('Podaj klucz OpenAI (sk-...)'); return; }
+  CFG.openaiKey = ok;
+  CFG.anthropicKey = document.getElementById('cfg-anthropic').value.trim();
+  CFG.name = document.getElementById('cfg-name').value.trim() || 'Ty';
+  CFG.lang = document.getElementById('cfg-lang').value.trim() || 'pl';
+  CFG.goal = document.getElementById('cfg-goal').value.trim();
+  CFG.persona = document.getElementById('cfg-persona').value.trim();
+  CFG.model = document.getElementById('cfg-model').value;
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  // Apply preset theme
+  document.body.className = CFG.preset === 'stream' ? '' : CFG.preset;
+
+  // Setup UI for audio mode
+  const showBoth = CFG.audioMode === 'both';
+  document.getElementById('btn-sys').style.display = showBoth ? 'flex' : 'none';
+  document.getElementById('pill-them').style.display = showBoth ? 'flex' : 'none';
+  document.getElementById('vol-them').style.display = showBoth ? 'flex' : 'none';
+  document.getElementById('cb-t-wrap').style.display = showBoth ? 'block' : 'none';
+  document.getElementById('cb-t-lbl').style.display = showBoth ? 'block' : 'none';
+
+  // Update topbar
+  const p = PRESETS[CFG.preset];
+  document.getElementById('t-preset').textContent = p.name;
+  document.getElementById('pill-you-lbl').textContent = CFG.name.toUpperCase();
+  document.getElementById('t-goal-txt').textContent = CFG.goal || 'Kliknij żeby ustawić cel →';
+  document.getElementById('rt-model').value = CFG.model;
+
+  // Update ctx card labels for preset
+  p.ctx_prompts.forEach((cp, i) => {
+    const hd = document.querySelector(`#ctx-${i} .ctx-card-type`);
+    if (hd) hd.innerHTML = `<div class="ctx-dot"></div>${cp.label}`;
+  });
+
+  // Apply accent color
+  document.documentElement.style.setProperty('--ac', p.color);
+  document.documentElement.style.setProperty('--ac-d', `rgba(${p.rgb},.09)`);
+  document.documentElement.style.setProperty('--ac-b', `rgba(${p.rgb},.22)`);
+
+  initVols();
+  loadNotes();
+  startTimer();
+
+  // Update preset mini buttons
+  document.querySelectorAll('.pm-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.p === CFG.preset);
+  });
+}
+
+function goSetup() {
+  if (S.micOn) stopMic();
+  if (S.sysOn) stopSys();
+  document.getElementById('setup').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════
+// PRESET SWITCH (in-app)
+// ══════════════════════════════════════════════
+function switchPreset(p, el) {
+  CFG.preset = p;
+  document.querySelectorAll('.pm-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p));
+  document.body.className = p === 'stream' ? '' : p;
+  const pr = PRESETS[p];
+  document.getElementById('t-preset').textContent = pr.name;
+  document.documentElement.style.setProperty('--ac', pr.color);
+  document.documentElement.style.setProperty('--ac-d', `rgba(${pr.rgb},.09)`);
+  document.documentElement.style.setProperty('--ac-b', `rgba(${pr.rgb},.22)`);
+  pr.ctx_prompts.forEach((cp, i) => {
+    const hd = document.querySelector(`#ctx-${i} .ctx-card-type`);
+    if (hd) hd.innerHTML = `<div class="ctx-dot"></div>${cp.label}`;
+    resetCtxCard(i);
+  });
+  resetMainCardUI();
+  if (S.messages.length) { refreshMainCard(); refreshCtxCards(); }
+  showOk(`Tryb: ${pr.name}`);
+}
+
+// ══════════════════════════════════════════════
+// TIMER
+// ══════════════════════════════════════════════
+function startTimer() {
+  S.timerInt = setInterval(() => {
+    if (!S.timerOn) return;
+    S.timerSecs++;
+    const h = String(Math.floor(S.timerSecs/3600)).padStart(2,'0');
+    const m = String(Math.floor((S.timerSecs%3600)/60)).padStart(2,'0');
+    const s = String(S.timerSecs%60).padStart(2,'0');
+    const el = document.getElementById('t-time');
+    el.textContent = `${h}:${m}:${s}`;
+    el.classList.toggle('on', S.timerOn);
+  }, 1000);
+}
+
+// ══════════════════════════════════════════════
+// VOL BARS
+// ══════════════════════════════════════════════
+function initVols() {
+  ['vol-you','vol-them'].forEach((id,idx)=>{
+    const el=document.getElementById(id); el.innerHTML='';
+    for(let i=0;i<S.VOL;i++){const b=document.createElement('div');b.className='vb';b.id=`${id}-${i}`;el.appendChild(b);}
+  });
+}
+
+function setVol(pfx, level) {
+  const n = Math.round(level*S.VOL);
+  const cls = pfx==='you'?'y':'t';
+  for(let i=0;i<S.VOL;i++){
+    const el=document.getElementById(`vol-${pfx}-${i}`);
+    if(!el)continue;
+    if(i<n){el.classList.add(cls);el.style.height=(2+Math.random()*14)+'px';}
+    else{el.classList.remove(cls);el.style.height='2px';}
+  }
+  const pill=document.getElementById(pfx==='you'?'pill-you':'pill-them');
+  if(pill){pill.className='t-pill'+(level>.15?(pfx==='you'?' you':' them'):'');}
+}
+
+function resetVol(pfx){for(let i=0;i<S.VOL;i++){const el=document.getElementById(`vol-${pfx}-${i}`);if(el){el.className='vb';el.style.height='2px';}}const pill=document.getElementById(pfx==='you'?'pill-you':'pill-them');if(pill)pill.className='t-pill';}
+
+// ══════════════════════════════════════════════
+// MIC & SYSTEM AUDIO
+// ══════════════════════════════════════════════
+async function toggleMic(){S.micOn?stopMic():await startMic();}
+async function toggleSys(){S.sysOn?stopSys():await startSys();}
+
+async function startMic(){
+  try{S.micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});}
+  catch(e){showErr('Mikrofon: '+e.message);return;}
+  setupAna(S.micStream,'micAna','micFrm','you');
+  S.micRec=mkRec(S.micStream,blob=>transcribe(blob,'you'));
+  S.micRec.start(); S.micOn=true; S.timerOn=true;
+  document.getElementById('btn-mic').className='src-btn on-you';
+  startChunk();
+}
+
+function stopMic(){
+  S.micOn=false;
+  if(S.micRec?.state!=='inactive')S.micRec.stop();
+  S.micStream?.getTracks().forEach(t=>t.stop()); S.micStream=null;
+  if(S.micFrm){cancelAnimationFrame(S.micFrm);S.micFrm=null;}
+  resetVol('you');
+  document.getElementById('btn-mic').className='src-btn';
+  if(!S.sysOn){S.timerOn=false;stopChunk();}
+}
+
+async function startSys(){
+  showOk('Wybierz kartę i zaznacz "Udostępnij dźwięk systemu"');
+  try{
+    S.sysStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false}});
+    S.sysStream.getVideoTracks().forEach(t=>t.stop());
+    if(!S.sysStream.getAudioTracks().length){showErr('Brak dźwięku systemowego');S.sysStream=null;return;}
+    S.sysStream.getAudioTracks()[0].onended=()=>stopSys();
+  }catch(e){if(e.name!=='NotAllowedError')showErr('System: '+e.message);return;}
+  setupAna(S.sysStream,'sysAna','sysFrm','them');
+  S.sysRec=mkRec(S.sysStream,blob=>transcribe(blob,'them'));
+  S.sysRec.start(); S.sysOn=true; S.timerOn=true;
+  document.getElementById('btn-sys').className='src-btn on-them';
+  startChunk();
+}
+
+function stopSys(){
+  S.sysOn=false;
+  if(S.sysRec?.state!=='inactive')S.sysRec.stop();
+  S.sysStream?.getTracks().forEach(t=>t.stop()); S.sysStream=null;
+  if(S.sysFrm){cancelAnimationFrame(S.sysFrm);S.sysFrm=null;}
+  resetVol('them');
+  document.getElementById('btn-sys').className='src-btn';
+  if(!S.micOn){S.timerOn=false;stopChunk();}
+}
+
+function setupAna(stream,anaKey,frmKey,pfx){
+  const ctx=new(window.AudioContext||window.webkitAudioContext)();
+  S[anaKey]=ctx.createAnalyser();S[anaKey].fftSize=256;
+  ctx.createMediaStreamSource(stream).connect(S[anaKey]);
+  const arr=new Uint8Array(S[anaKey].frequencyBinCount);
+  (function draw(){S[frmKey]=requestAnimationFrame(draw);S[anaKey].getByteFrequencyData(arr);setVol(pfx,arr.reduce((a,b)=>a+b,0)/arr.length/128);})();
+}
+
+function mkRec(stream,onBlob){
+  const chunks=[];
+  const rec=new MediaRecorder(stream,{mimeType:getBestMime()});
+  rec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data);};
+  rec.onstop=async()=>{
+    if(!chunks.length)return;
+    const blob=new Blob(chunks,{type:rec.mimeType});chunks.length=0;await onBlob(blob);
+  };
+  return rec;
+}
+
+// ══════════════════════════════════════════════
+// CHUNK TIMER
+// ══════════════════════════════════════════════
+function startChunk(){
+  if(S.chunkTimer)return;
+  let e=0;
+  S.chunkTimer=setInterval(()=>{
+    e+=300;
+    const p=Math.min(e/CFG.chunkDur*100,100);
+    if(S.micOn){document.getElementById('cb-y').style.width=p+'%';document.getElementById('cb-y-lbl').textContent=`MIC ${(e/1000).toFixed(1)}s`;}
+    if(S.sysOn){document.getElementById('cb-t').style.width=p+'%';document.getElementById('cb-t-lbl').textContent=`SYS ${(e/1000).toFixed(1)}s`;}
+    if(e>=CFG.chunkDur){
+      e=0;
+      document.getElementById('cb-y').style.width='0%';document.getElementById('cb-t').style.width='0%';
+      if(S.micOn&&S.micRec?.state==='recording'){S.micRec.stop();setTimeout(()=>{if(S.micOn){S.micRec=mkRec(S.micStream,b=>transcribe(b,'you'));S.micRec.start();}},80);}
+      if(S.sysOn&&S.sysRec?.state==='recording'){S.sysRec.stop();setTimeout(()=>{if(S.sysOn){S.sysRec=mkRec(S.sysStream,b=>transcribe(b,'them'));S.sysRec.start();}},80);}
+    }
+  },300);
+}
+
+function stopChunk(){if(S.chunkTimer){clearInterval(S.chunkTimer);S.chunkTimer=null;}}
+
+// ══════════════════════════════════════════════
+// WHISPER + NOISE FILTER
+// ══════════════════════════════════════════════
+async function transcribe(blob,speaker){
+  if(blob.size<500)return;
+  const fd=new FormData();
+  fd.append('file',blob,'audio.webm');fd.append('model','whisper-1');fd.append('language',CFG.lang);
+  try{
+    const res=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':`Bearer ${CFG.openaiKey}`},body:fd});
+    if(!res.ok)return;
+    const text=(await res.json()).text?.trim()||'';
+    if(!text)return;
+    const f=noiseFilter(text,speaker);
+    if(f.filtered){addNoise(speaker,text,f.reason);return;}
+    addMessage(speaker,text);
+  }catch(e){}
+}
+
+function noiseFilter(text,speaker){
+  const lower=text.toLowerCase().trim();
+  const words=lower.split(/\s+/).filter(Boolean);
+  if(CFG.NOISE.some(b=>lower===b||lower.startsWith(b+' ')))return{filtered:true,reason:'blocklist'};
+  if(['amara.org','napisy stworzone','subskrybuj','subscribe','odcin'].some(b=>lower.includes(b)))return{filtered:true,reason:'keyword'};
+  if(speaker==='them'&&words.length<CFG.MIN_SYS)return{filtered:true,reason:'too_short'};
+  const recent=S.messages.slice(-CFG.DEDUP).map(m=>m.text.toLowerCase().trim());
+  if(recent.includes(lower))return{filtered:true,reason:'duplicate'};
+  if(/^[A-ZĄĆĘŁŃÓŚŹŻ\s!.]+$/.test(text)&&text.includes('!')&&words.length<=3)return{filtered:true,reason:'subtitle_caps'};
+  return{filtered:false};
+}
+
+function addNoise(speaker,text,reason){
+  S.noiseCount++;S.noiseLog.push({speaker,text,reason});
+  updateStats();
+  const scroll=document.getElementById('nl-scroll');
+  if(scroll.querySelector('[data-e]'))scroll.innerHTML='';
+  const row=document.createElement('div');row.className='nl-entry';
+  row.innerHTML=`<span>[${reason}]</span>${speaker}: ${esc(text)}`;
+  scroll.appendChild(row);
+  document.getElementById('nl-cnt').textContent=S.noiseLog.length;
+}
+
+// ══════════════════════════════════════════════
+// ADD MESSAGE
+// ══════════════════════════════════════════════
+function addMessage(speaker,text){
+  document.getElementById('t-empty')?.remove();
+  S.messages.push({speaker,text,time:now()});
+  S.messages=S.messages.slice(-200);
+  if(speaker==='you')S.youWords+=text.split(/\s+/).filter(Boolean).length;
+  else S.themWords+=text.split(/\s+/).filter(Boolean).length;
+  S.msgCount++;
+  updateStats();
+
+  const scroll=document.getElementById('transcript-scroll');
+  const el=document.createElement('div');
+  el.className=`t-msg ${speaker}`;
+  const label=speaker==='you'?CFG.name:'ON/A';
+  el.innerHTML=`<div class="t-speaker">${label}</div><div class="t-bubble">${esc(text)}</div><div class="t-ts">${now()}</div>`;
+  scroll.appendChild(el);
+  scroll.scrollTop=scroll.scrollHeight;
+  while(scroll.children.length>200)scroll.removeChild(scroll.firstChild);
+
+  document.getElementById('word-lbl').textContent=`${S.youWords+S.themWords} słów`;
+
+  // Auto-refresh AI
+  S.lastRefreshMsg++;
+  if(S.lastRefreshMsg>=CFG.refreshEvery&&CFG.anthropicKey?.startsWith('sk-ant-')){
+    S.lastRefreshMsg=0;
+    refreshMainCard();
+    refreshCtxCards();
+  }
+}
+
+// ══════════════════════════════════════════════
+// MAIN DYNAMIC CARD
+// ══════════════════════════════════════════════
+async function refreshMainCard(){
+  if(!CFG.anthropicKey?.startsWith('sk-ant-'))return;
+  if(S.mainCard.thinking)return;
+  if(!S.messages.length)return;
+
+  S.mainCard.thinking=true;
+  document.getElementById('main-thinking').classList.add('on');
+
+  const ctx=S.messages.slice(-CFG.ctxMsgs).map(m=>`${m.speaker==='you'?CFG.name:'ROZMÓWCA'}: ${m.text}`).join('\n');
+  const notes=S.notes.map(n=>n.text).join(' | ');
+  const sys=injectVars(PRESETS[CFG.preset].system, notes);
+
+  try{
+    const raw=await claude(sys,`Przeanalizuj rozmowę i daj JEDNĄ najważniejszą podpowiedź teraz.\n\nRozmowa:\n${ctx}`,180);
+    const data=safeJson(raw,null);
+    if(!data)return;
+
+    // Update goal progress
+    if(data.score!==undefined){
+      S.goalScore=(S.goalScore*S.goalSamples+data.score)/(S.goalSamples+1);
+      S.goalSamples++;
+      const pct=Math.round(S.goalScore);
+      const fill=document.getElementById('goal-fill');
+      fill.style.width=pct+'%';
+      fill.style.background=pct>=70?'var(--good)':pct>=40?'var(--warn)':'var(--bad)';
+      document.getElementById('goal-pct').textContent=pct+'%';
+    }
+
+    renderMainCard(data);
+  }catch(e){}
+  finally{S.mainCard.thinking=false;document.getElementById('main-thinking').classList.remove('on');}
+}
+
+function renderMainCard(data){
+  const meta=TYPE_META[data.type]||{icon:'💡',label:'PODPOWIEDŹ',color:'var(--ac)'};
+  const card=document.getElementById('main-card');
+
+  card.style.setProperty('--card-color',meta.color);
+  card.classList.add('active','card-pop');
+  setTimeout(()=>card.classList.remove('card-pop'),300);
+
+  document.getElementById('mc-type-lbl').textContent=`${meta.icon} ${meta.label}`;
+  document.getElementById('mc-type').style.color=meta.color;
+  document.querySelector('#main-card .mc-type-dot').style.background=meta.color;
+
+  const urg=Math.min(data.urgency||50,100);
+  document.getElementById('mc-urgency').style.width=urg+'%';
+
+  const textEl=document.getElementById('mc-text');
+  textEl.className='mc-text';
+  textEl.textContent=data.headline||'...';
+
+  const whyEl=document.getElementById('mc-why');
+  if(data.why){whyEl.style.display='block';whyEl.textContent=data.why;}
+  else whyEl.style.display='none';
+
+  document.querySelector('.mc-use-btn').style.background=meta.color;
+  S.mainCard={...S.mainCard,type:data.type,text:data.headline,why:data.why,urgency:urg};
+}
+
+function resetMainCardUI(){
+  const card=document.getElementById('main-card');
+  card.classList.remove('active');
+  card.style.removeProperty('--card-color');
+  document.getElementById('mc-type-lbl').textContent='OCZEKIWANIE';
+  document.getElementById('mc-text').className='mc-text idle';
+  document.getElementById('mc-text').textContent='Włącz nagrywanie — AI przeanalizuje kontekst.';
+  document.getElementById('mc-why').style.display='none';
+  document.getElementById('mc-urgency').style.width='0%';
+}
+
+function useMainCard(){
+  S.mainCard.used++;
+  document.getElementById('mc-used-lbl').textContent=`użyto ${S.mainCard.used}×`;
+  setTimeout(()=>refreshMainCard(),400);
+}
+
+// ══════════════════════════════════════════════
+// CONTEXT CARDS
+// ══════════════════════════════════════════════
+async function refreshCtxCards(){
+  for(let i=0;i<3;i++) await refreshCtxCard(i);
+}
+
+async function refreshCtxCard(i){
+  if(!CFG.anthropicKey?.startsWith('sk-ant-'))return;
+  const ctx=S.messages.slice(-CFG.ctxMsgs).map(m=>`${m.speaker==='you'?CFG.name:'ROZMÓWCA'}: ${m.text}`).join('\n');
+  const notes=S.notes.map(n=>n.text).join(' | ');
+  const preset=PRESETS[CFG.preset];
+  const cp=preset.ctx_prompts[i];
+  if(!cp)return;
+
+  const sys=`Jesteś AI Coachem dla "${CFG.name}". Cel: ${CFG.goal}. ${notes?'Zasady: '+notes:''} Piszesz po polsku. Odpowiedź TYLKO podpowiedzią (max 2 zdania).`;
+
+  try{
+    const result=await claude(sys,`${cp.prompt}\n\nRozmowa:\n${ctx||'(brak transkryptu — sugeruj ogólnie)'}`,120);
+    if(result){
+      document.getElementById(`ctx-${i}-txt`).className='ctx-card-body';
+      document.getElementById(`ctx-${i}-txt`).textContent=result;
+      document.getElementById(`ctx-${i}`).classList.add('fresh');
+    }
+  }catch(e){}
+}
+
+function resetCtxCard(i){
+  document.getElementById(`ctx-${i}-txt`).className='ctx-card-body idle';
+  document.getElementById(`ctx-${i}-txt`).textContent='Nagrywaj żeby AI dopasował podpowiedź.';
+  document.getElementById(`ctx-${i}`).classList.remove('fresh');
+}
+
+// ══════════════════════════════════════════════
+// COMMAND BAR
+// ══════════════════════════════════════════════
+const COMMANDS = {
+  '/cel':    args => { CFG.goal=args; document.getElementById('t-goal-txt').textContent=args||'—'; if(S.messages.length)refreshMainCard(); return `✓ Cel: "${args}"`; },
+  '/zasada': args => { if(!args)return; S.notes.unshift({id:Date.now(),type:'rule',text:args}); saveNotes();renderNotes(); if(S.messages.length)setTimeout(()=>{refreshMainCard();refreshCtxCards();},200); return `📌 Zasada: "${args}"`; },
+  '/korekta':args => { if(!args)return; S.notes.unshift({id:Date.now(),type:'correction',text:args}); saveNotes();renderNotes(); if(S.messages.length)setTimeout(()=>{refreshMainCard();refreshCtxCards();},200); return `⚡ Korekta: "${args}"`; },
+  '/tryb':   args => { const map={stream:'stream',sales:'sales',speaker:'speaker',podcast:'podcast',sprzedaz:'sales'}; const p=map[args?.toLowerCase()]; if(!p)return `Tryby: stream|sales|speaker|podcast`; const btn=document.querySelector(`.pm-btn[data-p="${p}"]`); if(btn)switchPreset(p,btn); return `✓ Tryb: ${p}`; },
+  '/odświeź':()  => { refreshMainCard();refreshCtxCards(); return '↻ Odświeżam...'; },
+  '/odśwież':()  => { refreshMainCard();refreshCtxCards(); return '↻ Odświeżam...'; },
+  '/wyczyść':()  => { clearTranscript(); return '🗑 Wyczyszczono'; },
+  '/pomoc':  ()  => `Komendy: /cel /zasada /korekta /tryb /odśwież /wyczyść`,
+};
+
+function cmdKey(e){
+  if(e.key==='Enter'){
+    const raw=document.getElementById('cmd-inp').value.trim();
+    if(!raw)return;
+    document.getElementById('cmd-inp').value='';
+    const parts=raw.split(' ');
+    const cmd=parts[0].toLowerCase();
+    const args=parts.slice(1).join(' ');
+    const fn=COMMANDS[cmd];
+    if(fn){ const msg=fn(args); if(msg)setCmdLbl(msg); }
+    else if(raw.startsWith('/')) setCmdLbl(`Nieznana komenda: ${cmd}. /pomoc`);
+    else { S.notes.unshift({id:Date.now(),type:'general',text:raw}); saveNotes();renderNotes(); setCmdLbl(`📝 "${raw}"`); if(S.messages.length)setTimeout(()=>refreshMainCard(),200); }
+  }
+  if(e.key==='/'&&document.getElementById('cmd-inp')!==document.activeElement) document.getElementById('cmd-inp').focus();
+}
+
+function setCmdLbl(msg){ document.getElementById('cmd-lbl').textContent=msg; setTimeout(()=>document.getElementById('cmd-lbl').textContent='ENTER ↵',3000); }
+
+// ══════════════════════════════════════════════
+// NOTES
+// ══════════════════════════════════════════════
+function addNote(){const inp=document.getElementById('n-inp');const type=document.getElementById('n-type').value;const text=inp.value.trim();if(!text)return;S.notes.unshift({id:Date.now(),type,text});saveNotes();renderNotes();inp.value='';if(S.messages.length)setTimeout(()=>{refreshMainCard();refreshCtxCards();},200);}
+function removeNote(id){S.notes=S.notes.filter(n=>n.id!==id);saveNotes();renderNotes();}
+function renderNotes(){
+  const list=document.getElementById('notes-list');
+  document.getElementById('notes-cnt').textContent=S.notes.length;
+  if(!S.notes.length){list.innerHTML=`<div style="font-size:10px;color:var(--dim2);text-align:center;padding:4px">Brak zasad</div>`;return;}
+  const icons={rule:'📌',correction:'⚡',general:'📝'};
+  list.innerHTML=S.notes.map(n=>`<div class="note-row ${n.type}"><div class="note-ico">${icons[n.type]||'📝'}</div><div class="note-txt">${esc(n.text)}</div><button class="note-del" onclick="removeNote(${n.id})">×</button></div>`).join('');
+}
+function saveNotes(){try{localStorage.setItem(`nt_n_${CFG.name}`,JSON.stringify(S.notes));}catch(e){}}
+function loadNotes(){try{const s=localStorage.getItem(`nt_n_${CFG.name}`);if(s)S.notes=JSON.parse(s);}catch(e){}renderNotes();}
+
+// ══════════════════════════════════════════════
+// GOAL MODAL
+// ══════════════════════════════════════════════
+function openGoal(){document.getElementById('goal-inp').value=CFG.goal;document.getElementById('goal-modal').classList.add('open');}
+function closeGoal(){document.getElementById('goal-modal').classList.remove('open');}
+function saveGoal(){CFG.goal=document.getElementById('goal-inp').value.trim();document.getElementById('t-goal-txt').textContent=CFG.goal||'—';closeGoal();if(S.messages.length)refreshMainCard();showOk('Cel zapisany!');}
+
+// ══════════════════════════════════════════════
+// EXPORT & NOISE
+// ══════════════════════════════════════════════
+function openExport(){
+  const p=PRESETS[CFG.preset];
+  const hdr=`NeoTalk — Sesja\nTryb: ${p.name}\nUżytkownik: ${CFG.name}\nCel: ${CFG.goal||'—'}\nData: ${new Date().toLocaleString('pl-PL')}\nCzas: ${document.getElementById('t-time').textContent}\nKoszt: $${S.apiCost.toFixed(4)}\n${'─'.repeat(50)}\n\n`;
+  const conv=S.messages.map(m=>`[${m.time}] ${m.speaker==='you'?CFG.name:'ON/A'}: ${m.text}`).join('\n');
+  const nts=S.notes.length?`\n\n${'─'.repeat(50)}\nZASADY:\n${S.notes.map(n=>`• ${n.text}`).join('\n')}`:'';
+  const sts=`\n\n${'─'.repeat(50)}\nSTATYSTYKI:\nSłowa TY: ${S.youWords}\nSłowa ON/A: ${S.themWords}\nRealizacja celu: ${document.getElementById('goal-pct').textContent}\nWywołań AI: ${S.apiRuns}\nOdfiltrowane: ${S.noiseCount}`;
+  document.getElementById('exp-area').textContent=hdr+conv+nts+sts;
+  document.getElementById('exp-bg').classList.add('open');
+}
+function closeExport(){document.getElementById('exp-bg').classList.remove('open');}
+function dlExport(){const t=document.getElementById('exp-area').textContent;const b=new Blob([t],{type:'text/plain;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=`neotalk-${CFG.preset}-${Date.now()}.txt`;a.click();URL.revokeObjectURL(u);showOk('Pobrano!');}
+function cpExport(){navigator.clipboard.writeText(document.getElementById('exp-area').textContent).then(()=>showOk('Skopiowano!')).catch(()=>showErr('Błąd'));}
+function toggleNoise(){document.getElementById('noise-log').classList.toggle('open');}
+
+// ══════════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════════
+function updateStats(){
+  document.getElementById('st-you').textContent=S.youWords;
+  document.getElementById('st-them').textContent=S.themWords;
+  document.getElementById('st-runs').textContent=S.apiRuns;
+  document.getElementById('st-noise').textContent=S.noiseCount;
+  document.getElementById('b-you').textContent=S.youWords;
+  document.getElementById('b-them').textContent=S.themWords;
+  document.getElementById('b-msgs').textContent=S.msgCount;
+  document.getElementById('b-noise').textContent=S.noiseCount;
+  document.getElementById('t-cost').textContent=`$${S.apiCost.toFixed(4)}`;
+}
+
+function clearTranscript(){
+  S.messages=[];S.youWords=S.themWords=S.msgCount=S.lastRefreshMsg=S.goalScore=S.goalSamples=0;
+  document.getElementById('transcript-scroll').innerHTML=`<div class="t-empty" id="t-empty"><div class="t-empty-ico">💬</div><p>Nagrywanie pojawi się tutaj.</p></div>`;
+  document.getElementById('word-lbl').textContent='0 słów';
+  document.getElementById('goal-fill').style.width='0%';
+  document.getElementById('goal-pct').textContent='0%';
+  resetMainCardUI();
+  for(let i=0;i<3;i++)resetCtxCard(i);
+  updateStats();
+}
+
+// ══════════════════════════════════════════════
+// CLAUDE API
+// ══════════════════════════════════════════════
+async function claude(system,user,maxTokens=200){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':CFG.anthropicKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:CFG.model,max_tokens:maxTokens,system,messages:[{role:'user',content:user}]})
+  });
+  if(!res.ok){const e=await res.json();throw new Error(e.error?.message||`HTTP ${res.status}`);}
+  const data=await res.json();
+  const inTok=data.usage?.input_tokens||0,outTok=data.usage?.output_tokens||0;
+  const c=S.COSTS[CFG.model]||S.COSTS['claude-sonnet-4-20250514'];
+  S.apiCost+=inTok*c.in+outTok*c.out; S.apiRuns++;
+  updateStats();
+  return data.content?.[0]?.text?.trim()||'';
+}
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+function injectVars(prompt,notes){return prompt.replace(/\{\{name\}\}/g,CFG.name||'User').replace(/\{\{goal\}\}/g,CFG.goal||'—').replace(/\{\{persona\}\}/g,CFG.persona||'—').replace(/\{\{notes\}\}/g,notes||'brak');}
+function getBestMime(){for(const t of['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'])if(MediaRecorder.isTypeSupported(t))return t;return'';}
+function safeJson(t,fb){try{return JSON.parse(t.replace(/```json|```/g,'').trim());}catch{return fb;}}
+function now(){return new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function esc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function showErr(msg){const t=document.getElementById('err-t');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),4500);}
+function showOk(msg){const t=document.getElementById('ok-t');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('app').style.display==='none')return;
+  if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(e.target.tagName)){e.preventDefault();document.getElementById('cmd-inp').focus();}
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.key==='r'||e.key==='R'){refreshMainCard();refreshCtxCards();}
+  if(e.key==='e'||e.key==='E')openExport();
+});
+</script>
+</body>
+</html>

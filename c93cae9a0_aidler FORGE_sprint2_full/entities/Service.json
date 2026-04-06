@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "properties": {
+    "name_de": {
+      "type": "string"
+    },
+    "name_en": {
+      "type": "string"
+    },
+    "description_de": {
+      "type": "string"
+    },
+    "base_price_eur": {
+      "type": "number"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Handwerk",
+        "Gastronomie",
+        "Gesundheit",
+        "B\u00fcro",
+        "All"
+      ]
+    },
+    "service_type": {
+      "type": "string",
+      "enum": [
+        "Software Development",
+        "Cloud Architecture",
+        "Database Engineering",
+        "DevOps",
+        "IT Consulting",
+        "IT Schulungen",
+        "Digitale Transformation",
+        "Digital Marketing"
+      ]
+    }
+  },
+  "required": [],
+  "name": "Service"
+}

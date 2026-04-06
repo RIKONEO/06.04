@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamMind — AI Coach dla Streamerów</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #07070f;
+  --surface: #0c0c18;
+  --surface2: #111120;
+  --surface3: #161628;
+  --border: #1c1c30;
+  --border2: #242438;
+  --green: #00e676;
+  --green-dim: rgba(0,230,118,0.10);
+  --red: #ff1744;
+  --red-dim: rgba(255,23,68,0.10);
+  --amber: #ffab00;
+  --amber-dim: rgba(255,171,0,0.10);
+  --blue: #448aff;
+  --blue-dim: rgba(68,138,255,0.10);
+  --purple: #b388ff;
+  --text: #dde0f0;
+  --muted: #4e4e72;
+  --muted2: #2a2a44;
+  --radius: 7px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+  pointer-events: none; z-index: 9999;
+}
+
+/* ═══════════════════════════════════════════
+   SETUP SCREEN
+═══════════════════════════════════════════ */
+#setup {
+  flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+
+.setup-wrap { width: 100%; max-width: 500px; }
+
+.setup-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 56px; letter-spacing: 4px; line-height: 1; margin-bottom: 4px; color: #fff;
+}
+.setup-logo span { color: var(--green); }
+
+.setup-tagline { font-size: 13px; color: var(--muted); margin-bottom: 32px; line-height: 1.6; }
+
+.setup-section {
+  margin-bottom: 20px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.setup-section-title {
+  padding: 8px 14px;
+  background: var(--surface2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.setup-fields { padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); }
+
+.field label {
+  display: block; font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px;
+}
+
+.field input, .field textarea, .field select {
+  width: 100%; background: var(--bg); border: 1px solid var(--border2);
+  border-radius: 6px; padding: 10px 13px; color: var(--text);
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field input:focus, .field textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(0,230,118,0.07); }
+.field input::placeholder, .field textarea::placeholder { color: var(--muted2); }
+.field textarea { resize: vertical; min-height: 72px; font-family: 'Barlow', sans-serif; font-size: 13px; line-height: 1.5; }
+.field select { cursor: pointer; }
+.help-text { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+.help-text a { color: var(--blue); text-decoration: none; }
+
+.btn-launch {
+  width: 100%; padding: 15px; background: var(--green); color: #000; border: none;
+  border-radius: var(--radius); font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px; letter-spacing: 3px; cursor: pointer; transition: opacity 0.15s, transform 0.1s; margin-top: 4px;
+}
+.btn-launch:hover { opacity: 0.88; }
+.btn-launch:active { transform: scale(0.99); }
+
+/* ═══════════════════════════════════════════
+   MAIN APP SHELL
+═══════════════════════════════════════════ */
+#app { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+
+.topbar {
+  height: 46px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0; gap: 12px;
+}
+
+.topbar-logo { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; color: #fff; flex-shrink: 0; }
+.topbar-logo span { color: var(--green); }
+
+.topbar-center { display: flex; align-items: center; gap: 8px; flex: 1; }
+
+.session-timer {
+  font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 700;
+  color: var(--muted); background: var(--surface2); padding: 4px 10px;
+  border-radius: 5px; border: 1px solid var(--border); min-width: 80px; text-align: center;
+}
+.session-timer.active { color: var(--amber); border-color: rgba(255,171,0,0.3); }
+
+.stream-plan-mini {
+  flex: 1; padding: 0 10px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stream-plan-mini strong { color: var(--green); }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.chip {
+  display: flex; align-items: center; gap: 5px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 1px;
+  text-transform: uppercase; padding: 4px 9px; border-radius: 4px;
+  background: var(--surface2); border: 1px solid var(--border2); color: var(--muted);
+}
+.chip.live { color: var(--red); background: var(--red-dim); border-color: rgba(255,23,68,0.3); }
+.chip-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.chip.live .chip-dot { animation: blink 1s infinite; }
+
+.btn-icon {
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: 5px;
+  padding: 5px 9px; color: var(--muted); font-size: 13px; cursor: pointer;
+  transition: color 0.15s; line-height: 1;
+}
+.btn-icon:hover { color: var(--text); }
+
+/* NAV TABS */
+.nav-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0; padding: 0 14px; gap: 2px;
+}
+.nav-tab {
+  padding: 8px 14px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.15s; user-select: none; white-space: nowrap;
+}
+.nav-tab.active { color: var(--green); border-bottom-color: var(--green); }
+.nav-tab:hover:not(.active) { color: var(--text); }
+
+/* PAGE CONTAINER */
+.page { display: none; flex: 1; overflow: hidden; }
+.page.active { display: flex; }
+
+/* ═══════════════════════════════════════════
+   PAGE 1 — LIVE STREAM (M1 + M2)
+═══════════════════════════════════════════ */
+#page-live { flex-direction: row; }
+
+/* TRANSCRIPT COLUMN */
+.transcript-col {
+  flex: 1; display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden;
+}
+
+.col-header {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.col-label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+.transcript-scroll { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 0; }
+.transcript-scroll::-webkit-scrollbar { width: 3px; }
+.transcript-scroll::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.t-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 10px; color: var(--muted); text-align: center; }
+.t-empty-icon { font-size: 32px; opacity: 0.25; }
+.t-empty p { font-size: 13px; line-height: 1.6; }
+
+.t-entry { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(28,28,48,0.6); animation: fadeUp 0.25s ease; }
+.t-time { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); padding-top: 2px; text-align: right; }
+.t-text { font-size: 14px; line-height: 1.6; color: var(--text); }
+
+/* CONTROLS BAR */
+.controls-bar {
+  padding: 10px 14px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; background: var(--surface); flex-shrink: 0;
+}
+
+.btn-rec {
+  display: flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border: none; border-radius: 6px; font-family: 'Barlow', sans-serif;
+  font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.2s;
+  background: var(--green); color: #000; white-space: nowrap; flex-shrink: 0;
+}
+.btn-rec.recording { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,23,68,0.35); }
+.btn-rec svg { width: 11px; height: 11px; fill: currentColor; flex-shrink: 0; }
+
+.vol-wrap { flex: 1; display: flex; align-items: center; gap: 2px; height: 26px; }
+.vol-bar { flex: 1; background: var(--border2); border-radius: 1px; height: 3px; transition: height 0.08s ease, background 0.08s; max-height: 100%; }
+.vol-bar.active { background: var(--green); }
+
+.chunk-progress { display: flex; flex-direction: column; gap: 3px; min-width: 80px; }
+.chunk-track { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.chunk-fill { height: 100%; background: var(--amber); border-radius: 2px; width: 0%; transition: width 0.5s linear; }
+.chunk-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); text-align: right; }
+
+.proc-indicator {
+  display: none; align-items: center; gap: 5px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--amber); white-space: nowrap;
+}
+.proc-indicator.active { display: flex; }
+
+/* COACH COLUMN */
+.coach-col {
+  width: 300px; display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden; flex-shrink: 0;
+}
+
+.coach-card {
+  margin: 10px; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 12px; min-height: 100px; flex-shrink: 0; transition: border-color 0.3s, box-shadow 0.3s;
+}
+.coach-card.urgent { border-color: var(--red); box-shadow: 0 0 18px rgba(255,23,68,0.07); }
+.coach-card.positive { border-color: var(--green); box-shadow: 0 0 18px rgba(0,230,118,0.07); }
+.coach-card.warn { border-color: var(--amber); box-shadow: 0 0 18px rgba(255,171,0,0.07); }
+
+.coach-card-type { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 7px; display: flex; align-items: center; gap: 5px; }
+.coach-card-type.urgent { color: var(--red); }
+.coach-card-type.positive { color: var(--green); }
+.coach-card-type.warn { color: var(--amber); }
+.coach-card-type.info { color: var(--blue); }
+
+.coach-card-text { font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.coach-card-sub { font-size: 11px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
+
+.coach-idle { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 6px; color: var(--muted); font-size: 12px; text-align: center; }
+
+.coach-thinking { display: none; align-items: center; gap: 7px; padding: 7px 10px; margin: 0 10px 6px; background: var(--blue-dim); border: 1px solid rgba(68,138,255,0.15); border-radius: 5px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--blue); letter-spacing: 1px; flex-shrink: 0; }
+.coach-thinking.active { display: flex; }
+
+.quick-tags { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 10px 8px; flex-shrink: 0; }
+.q-tag { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; white-space: nowrap; }
+.q-tag-joke { background: var(--green-dim); color: var(--green); border-color: rgba(0,230,118,0.2); }
+.q-tag-joke:hover { background: rgba(0,230,118,0.2); }
+.q-tag-energy { background: var(--red-dim); color: var(--red); border-color: rgba(255,23,68,0.2); }
+.q-tag-energy:hover { background: rgba(255,23,68,0.2); }
+.q-tag-engage { background: var(--blue-dim); color: var(--blue); border-color: rgba(68,138,255,0.2); }
+.q-tag-engage:hover { background: rgba(68,138,255,0.2); }
+.q-tag-slow { background: var(--amber-dim); color: var(--amber); border-color: rgba(255,171,0,0.2); }
+.q-tag-slow:hover { background: rgba(255,171,0,0.2); }
+
+.btn-analyze-now { margin: 0 10px 8px; padding: 8px; background: var(--blue-dim); border: 1px solid rgba(68,138,255,0.2); border-radius: 6px; color: var(--blue); font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; cursor: pointer; transition: all 0.15s; text-transform: uppercase; flex-shrink: 0; }
+.btn-analyze-now:hover { background: rgba(68,138,255,0.18); }
+.btn-analyze-now:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.coach-toggle-row { display: flex; align-items: center; gap: 8px; }
+.toggle-track { width: 30px; height: 16px; background: var(--border2); border-radius: 8px; position: relative; transition: background 0.2s; cursor: pointer; flex-shrink: 0; }
+.toggle-track.on { background: var(--green); }
+.toggle-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left 0.2s; }
+.toggle-track.on .toggle-thumb { left: 16px; }
+.toggle-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+.coach-hist-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.coach-hist-label { padding: 6px 10px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted2); letter-spacing: 2px; text-transform: uppercase; flex-shrink: 0; }
+.coach-hist { flex: 1; overflow-y: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+.coach-hist::-webkit-scrollbar { width: 2px; }
+.coach-hist::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.ch-item { padding: 7px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; animation: fadeUp 0.2s ease; }
+.ch-item-top { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.ch-type { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+.ch-type.urgent { color: var(--red); } .ch-type.positive { color: var(--green); } .ch-type.warn { color: var(--amber); } .ch-type.info { color: var(--blue); }
+.ch-time { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted2); }
+.ch-text { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+/* STATS COLUMN */
+.stats-col {
+  width: 220px; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+}
+
+.stat-section { padding: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.stat-section-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.stat-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+.stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 700; color: #fff; line-height: 1; margin-bottom: 2px; }
+.stat-val.g { color: var(--green); } .stat-val.a { color: var(--amber); }
+.stat-lbl { font-size: 10px; color: var(--muted); }
+
+.activity-log { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 0; }
+.activity-log::-webkit-scrollbar { width: 2px; }
+.activity-log::-webkit-scrollbar-thumb { background: var(--border2); }
+.log-item { display: flex; gap: 6px; padding: 5px 0; border-bottom: 1px solid rgba(28,28,48,0.4); animation: fadeUp 0.2s ease; align-items: flex-start; }
+.log-ico { font-size: 11px; flex-shrink: 0; margin-top: 1px; }
+.log-txt { font-size: 11px; color: var(--muted); line-height: 1.4; flex: 1; }
+.log-txt strong { color: var(--text); font-weight: 600; }
+.log-tm { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted2); flex-shrink: 0; padding-top: 1px; }
+
+/* ═══════════════════════════════════════════
+   PAGE 2 — PERSONA (M3)
+═══════════════════════════════════════════ */
+#page-persona { flex-direction: row; }
+
+.persona-left { width: 260px; display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden; flex-shrink: 0; }
+
+.persona-card { padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.p-avatar { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, var(--green), var(--blue)); display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 10px; }
+.p-name { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 2px; color: #fff; line-height: 1; margin-bottom: 4px; }
+.p-bio { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+.p-traits { display: flex; flex-wrap: wrap; gap: 4px; }
+.p-trait { padding: 3px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,230,118,0.15); }
+.p-trait.learned { background: var(--blue-dim); color: var(--blue); border-color: rgba(68,138,255,0.15); }
+
+.dna-section { padding: 12px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.dna-section-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+.dna-item { margin-bottom: 8px; }
+.dna-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+.dna-row strong { color: var(--text); font-weight: 600; font-size: 10px; }
+.dna-track { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.dna-fill { height: 100%; border-radius: 2px; transition: width 1.2s ease; }
+.dna-fill.g { background: var(--green); } .dna-fill.r { background: var(--red); } .dna-fill.b { background: var(--blue); } .dna-fill.a { background: var(--amber); }
+
+.persona-actions { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+
+.btn-sm {
+  padding: 8px 12px; border-radius: 6px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; text-align: center;
+}
+.btn-sm.green { background: var(--green-dim); color: var(--green); border-color: rgba(0,230,118,0.2); }
+.btn-sm.green:hover { background: rgba(0,230,118,0.18); }
+.btn-sm.red { background: var(--red-dim); color: var(--red); border-color: rgba(255,23,68,0.2); }
+.btn-sm.red:hover { background: rgba(255,23,68,0.18); }
+.btn-sm.blue { background: var(--blue-dim); color: var(--blue); border-color: rgba(68,138,255,0.2); }
+.btn-sm.blue:hover { background: rgba(68,138,255,0.18); }
+.btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.persona-thinking-row { display: none; align-items: center; gap: 6px; padding: 6px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--green); letter-spacing: 1px; flex-shrink: 0; }
+.persona-thinking-row.active { display: flex; }
+
+.topics-wrap { padding: 10px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.topics-wrap-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.topics-list { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.persona-right { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.persona-tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.p-tab { flex: 1; padding: 9px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); text-align: center; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; user-select: none; }
+.p-tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+.p-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.p-content.active { display: flex; }
+
+.scrollable { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.scrollable::-webkit-scrollbar { width: 3px; }
+.scrollable::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.moment-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; animation: fadeUp 0.2s ease; transition: border-color 0.15s; }
+.moment-card:hover { border-color: var(--green); }
+.moment-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.m-type { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+.m-type.joke { color: var(--green); } .m-type.hype { color: var(--red); } .m-type.story { color: var(--blue); } .m-type.insight { color: var(--amber); }
+.m-time { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted2); }
+.m-text { font-size: 13px; color: var(--text); line-height: 1.4; margin-bottom: 3px; }
+.m-why { font-size: 11px; color: var(--muted); font-style: italic; }
+
+.session-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; animation: fadeUp 0.2s ease; }
+.session-card-top { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.session-date { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--green); }
+.session-dur { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+.session-mini-stats { display: flex; gap: 10px; margin-bottom: 5px; }
+.s-stat { font-size: 11px; color: var(--muted); }
+.s-stat strong { color: var(--text); font-weight: 600; }
+.session-bio { font-size: 11px; color: var(--muted); line-height: 1.4; font-style: italic; }
+
+.insight-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; color: var(--text); line-height: 1.45; animation: fadeUp 0.2s ease; }
+
+.p-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 40px 20px; color: var(--muted); font-size: 13px; text-align: center; }
+.p-empty-icon { font-size: 28px; opacity: 0.25; }
+
+/* ═══════════════════════════════════════════
+   PAGE 3 — SCENARIUSZE (M4)
+═══════════════════════════════════════════ */
+#page-scenarios { flex-direction: row; }
+
+.scenarios-left { width: 280px; display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden; flex-shrink: 0; }
+
+.scen-option-list { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+.scen-btn { padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 10px; }
+.scen-btn:hover { border-color: var(--green); background: var(--surface3); }
+.scen-btn.active { border-color: var(--green); background: var(--green-dim); }
+.scen-btn-icon { font-size: 18px; flex-shrink: 0; }
+.scen-btn-info { flex: 1; }
+.scen-btn-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.scen-btn-desc { font-size: 11px; color: var(--muted); line-height: 1.3; }
+
+.scen-params { padding: 12px; flex: 1; overflow-y: auto; }
+.scen-params::-webkit-scrollbar { width: 2px; }
+.scen-param-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+
+.btn-generate { width: 100%; padding: 11px; background: var(--green); color: #000; border: none; border-radius: 6px; font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; cursor: pointer; transition: opacity 0.15s; margin-top: 10px; }
+.btn-generate:hover { opacity: 0.88; }
+.btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.scenarios-right { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.scen-output-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+
+.scen-generating { display: none; align-items: center; gap: 8px; padding: 10px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--green); letter-spacing: 1px; flex-shrink: 0; }
+.scen-generating.active { display: flex; }
+
+.scen-output-scroll { flex: 1; overflow-y: auto; padding: 14px; }
+.scen-output-scroll::-webkit-scrollbar { width: 3px; }
+.scen-output-scroll::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.scen-result { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; white-space: pre-wrap; font-size: 14px; line-height: 1.7; color: var(--text); animation: fadeUp 0.3s ease; font-family: 'Barlow', sans-serif; }
+.scen-result h3 { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 2px; color: var(--green); margin-bottom: 8px; margin-top: 16px; }
+.scen-result h3:first-child { margin-top: 0; }
+.scen-result strong { color: var(--amber); }
+.scen-result em { color: var(--blue); font-style: normal; }
+
+.scen-hist-list { padding: 10px; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; max-height: 200px; overflow-y: auto; border-top: 1px solid var(--border); }
+.scen-hist-list::-webkit-scrollbar { width: 2px; }
+.scen-hist-item { padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; cursor: pointer; transition: border-color 0.15s; }
+.scen-hist-item:hover { border-color: var(--green); }
+.scen-hist-item-top { display: flex; justify-content: space-between; margin-bottom: 2px; }
+.scen-hist-type { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--green); letter-spacing: 1px; text-transform: uppercase; }
+.scen-hist-time { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted2); }
+.scen-hist-preview { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ═══════════════════════════════════════════
+   PAGE 4 — TIMER / PLAN STREAMU
+═══════════════════════════════════════════ */
+#page-timer { flex-direction: row; }
+
+.timer-left { width: 300px; display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden; flex-shrink: 0; }
+
+.big-timer { padding: 24px 16px; text-align: center; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.big-timer-val { font-family: 'Bebas Neue', sans-serif; font-size: 64px; letter-spacing: 4px; line-height: 1; color: #fff; margin-bottom: 4px; }
+.big-timer-val.running { color: var(--green); }
+.big-timer-val.warning { color: var(--amber); animation: timerPulse 1s infinite; }
+.big-timer-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+.timer-controls { display: flex; gap: 8px; justify-content: center; }
+.btn-timer { padding: 8px 16px; border-radius: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; }
+.btn-timer.start { background: var(--green); color: #000; border-color: var(--green); }
+.btn-timer.pause { background: var(--amber-dim); color: var(--amber); border-color: rgba(255,171,0,0.3); }
+.btn-timer.reset { background: var(--surface2); color: var(--muted); border-color: var(--border2); }
+.btn-timer.reset:hover { color: var(--text); }
+
+.segment-timer { padding: 12px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.seg-timer-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+.seg-current { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; }
+.seg-current-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.seg-current-time { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--green); }
+.seg-progress { height: 3px; background: var(--border2); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.seg-progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 1s linear; }
+.btn-next-seg { width: 100%; padding: 7px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.15s; }
+.btn-next-seg:hover { color: var(--text); border-color: var(--green); }
+
+.plan-builder { padding: 12px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.plan-builder::-webkit-scrollbar { width: 2px; }
+.plan-builder-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; flex-shrink: 0; }
+.plan-add-row { display: flex; gap: 6px; flex-shrink: 0; }
+.plan-add-input { flex: 1; background: var(--bg); border: 1px solid var(--border2); border-radius: 5px; padding: 7px 10px; color: var(--text); font-family: 'Barlow', sans-serif; font-size: 12px; outline: none; }
+.plan-add-input:focus { border-color: var(--green); }
+.plan-add-dur { width: 60px; background: var(--bg); border: 1px solid var(--border2); border-radius: 5px; padding: 7px 8px; color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 12px; outline: none; text-align: center; }
+.plan-add-dur:focus { border-color: var(--green); }
+.btn-add-seg { padding: 7px 12px; background: var(--green); color: #000; border: none; border-radius: 5px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+
+.timer-right { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.plan-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.plan-list::-webkit-scrollbar { width: 3px; }
+.plan-list::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.plan-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color 0.15s; animation: fadeUp 0.2s ease; }
+.plan-item.current { border-color: var(--green); background: var(--green-dim); }
+.plan-item.done { opacity: 0.4; }
+.plan-item-num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); min-width: 20px; }
+.plan-item.current .plan-item-num { color: var(--green); }
+.plan-item-name { flex: 1; font-size: 14px; font-weight: 600; color: var(--text); }
+.plan-item.done .plan-item-name { text-decoration: line-through; color: var(--muted); }
+.plan-item-dur { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); }
+.plan-item.current .plan-item-dur { color: var(--amber); }
+.plan-item-del { background: none; border: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 2px 4px; transition: color 0.15s; }
+.plan-item-del:hover { color: var(--red); }
+
+.timer-notes { padding: 12px; border-top: 1px solid var(--border); flex-shrink: 0; }
+.timer-notes-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+.timer-notes-area { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: 6px; padding: 8px 10px; color: var(--text); font-family: 'Barlow', sans-serif; font-size: 12px; outline: none; resize: none; height: 60px; line-height: 1.5; }
+.timer-notes-area:focus { border-color: var(--green); }
+
+/* ═══════════════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════════════ */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes timerPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+.dots span { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin: 0 1px; animation: dotB 1.2s infinite ease-in-out; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotB { 0%,100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+
+.error-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--red-dim); border: 1px solid rgba(255,23,68,0.4); color: var(--red); padding: 10px 20px; border-radius: 8px; font-size: 12px; font-family: 'IBM Plex Mono', monospace; z-index: 10000; transition: transform 0.3s ease; max-width: 90vw; text-align: center; }
+.error-toast.show { transform: translateX(-50%) translateY(0); }
+
+.success-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--green-dim); border: 1px solid rgba(0,230,118,0.4); color: var(--green); padding: 10px 20px; border-radius: 8px; font-size: 12px; font-family: 'IBM Plex Mono', monospace; z-index: 10000; transition: transform 0.3s ease; max-width: 90vw; text-align: center; }
+.success-toast.show { transform: translateX(-50%) translateY(0); }
+
+/* scrollbars global */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ SETUP ═══════════ -->
+<div id="setup">
+  <div class="setup-wrap">
+    <div class="setup-logo">STREAM<span>MIND</span></div>
+    <div class="setup-tagline">Twój AI Coach na stream. Widzi tylko Ty.</div>
+
+    <div class="setup-section">
+      <div class="setup-section-title">🔑 Klucze API</div>
+      <div class="setup-fields">
+        <div class="field">
+          <label>OpenAI API Key (Whisper — transkrypcja)</label>
+          <input type="password" id="cfg-openai" placeholder="sk-..." autocomplete="off"/>
+          <div class="help-text"><a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com →</a> · ~$0.006/min nagrania</div>
+        </div>
+        <div class="field">
+          <label>Anthropic API Key (Claude — AI coaching)</label>
+          <input type="password" id="cfg-anthropic" placeholder="sk-ant-..." autocomplete="off"/>
+          <div class="help-text"><a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com →</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-section-title">🎮 Profil Streamera</div>
+      <div class="setup-fields">
+        <div class="field">
+          <label>Twój nick</label>
+          <input type="text" id="cfg-name" placeholder="np. TheBurntPeanut"/>
+        </div>
+        <div class="field">
+          <label>Opis persony (opcjonalnie)</label>
+          <textarea id="cfg-persona" placeholder="np. Ironiczny humor, dużo gamingowych nawiązań, szybkie tempo, żarty z czatu..."></textarea>
+        </div>
+        <div class="field">
+          <label>Język streamu</label>
+          <input type="text" id="cfg-lang" value="pl" style="width:80px"/>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-launch" onclick="launch()">URUCHOM STREAMMIND →</button>
+  </div>
+</div>
+
+<!-- ═══════════ APP ═══════════ -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">STREAM<span>MIND</span></div>
+    <div class="topbar-center">
+      <div class="session-timer" id="session-timer">00:00:00</div>
+      <div class="stream-plan-mini" id="plan-mini">Brak planu — dodaj go w zakładce Timer</div>
+    </div>
+    <div class="topbar-right">
+      <div class="proc-indicator" id="proc-ind"><div class="dots"><span></span><span></span><span></span></div> WHISPER</div>
+      <div class="chip" id="status-chip"><div class="chip-dot"></div>GOTOWY</div>
+      <button class="btn-icon" onclick="goSetup()" title="Ustawienia">⚙</button>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="goPage('live')">🎙 Live Stream</div>
+    <div class="nav-tab" onclick="goPage('persona')">🧬 Persona</div>
+    <div class="nav-tab" onclick="goPage('scenarios')">📋 Scenariusze</div>
+    <div class="nav-tab" onclick="goPage('timer')">⏱ Timer & Plan</div>
+  </div>
+
+  <!-- PAGE: LIVE -->
+  <div class="page active" id="page-live">
+
+    <!-- TRANSCRIPT -->
+    <div class="transcript-col">
+      <div class="col-header">
+        <div class="col-label">Transkrypt na żywo</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted)" id="word-count-lbl">0 słów</span>
+          <button class="btn-sm blue" style="padding:4px 8px;font-size:9px" onclick="exportTranscript()">EKSPORT</button>
+          <button class="btn-sm red" style="padding:4px 8px;font-size:9px" onclick="clearTranscript()">WYCZYŚĆ</button>
+        </div>
+      </div>
+      <div class="transcript-scroll" id="transcript-scroll">
+        <div class="t-empty" id="t-empty">
+          <div class="t-empty-icon">🎙️</div>
+          <p>Naciśnij <strong>NAGRAJ</strong> i zacznij mówić.<br>Transkrypcja pojawi się tutaj w czasie rzeczywistym.</p>
+        </div>
+      </div>
+      <div class="controls-bar">
+        <button class="btn-rec" id="btn-rec" onclick="toggleRec()">
+          <svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></svg>NAGRAJ
+        </button>
+        <div class="vol-wrap" id="vol-wrap"></div>
+        <div class="chunk-progress">
+          <div class="chunk-track"><div class="chunk-fill" id="chunk-fill"></div></div>
+          <div class="chunk-lbl" id="chunk-lbl">— / —</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COACH -->
+    <div class="coach-col">
+      <div class="col-header">
+        <div class="col-label">AI Coach</div>
+        <div class="coach-toggle-row" onclick="toggleCoach()">
+          <div class="toggle-track" id="coach-track"><div class="toggle-thumb"></div></div>
+          <div class="toggle-lbl" id="coach-lbl">OFF</div>
+        </div>
+      </div>
+      <div class="coach-card" id="coach-card">
+        <div class="coach-idle">
+          <div style="font-size:26px;opacity:0.25">🤖</div>
+          <div>Włącz AI Coacha i zacznij nagrywać.</div>
+        </div>
+      </div>
+      <div class="coach-thinking" id="coach-thinking">
+        <div class="dots"><span></span><span></span><span></span></div>ANALIZUJĘ...
+      </div>
+      <div class="quick-tags" id="quick-tags" style="display:none">
+        <div class="q-tag q-tag-joke" onclick="manualCoach('joke')">😂 Żart</div>
+        <div class="q-tag q-tag-energy" onclick="manualCoach('energy')">⚡ Energia</div>
+        <div class="q-tag q-tag-engage" onclick="manualCoach('engage')">💬 Czat</div>
+        <div class="q-tag q-tag-slow" onclick="manualCoach('slow')">🐢 Zwolnij</div>
+      </div>
+      <button class="btn-analyze-now" id="btn-coach-now" onclick="runCoach('auto')" disabled>⚡ ANALIZUJ TERAZ</button>
+      <div class="coach-hist-wrap">
+        <div class="coach-hist-label">Historia podpowiedzi</div>
+        <div class="coach-hist" id="coach-hist">
+          <div style="font-size:11px;color:var(--muted2);text-align:center;padding:16px 0">Brak historii</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-col">
+      <div class="stat-section">
+        <div class="stat-section-title">Statystyki sesji</div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-val g" id="st-words">0</div><div class="stat-lbl">słów</div></div>
+          <div class="stat-box"><div class="stat-val" id="st-chunks">0</div><div class="stat-lbl">transkrypcji</div></div>
+          <div class="stat-box"><div class="stat-val a" id="st-wpm">—</div><div class="stat-lbl">słów/min</div></div>
+          <div class="stat-box"><div class="stat-val" id="st-dur">0s</div><div class="stat-lbl">nagrane</div></div>
+        </div>
+      </div>
+      <div class="stat-section-title" style="padding:8px 12px 4px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;">Aktywność</div>
+      <div class="activity-log" id="activity-log"></div>
+    </div>
+
+  </div><!-- end page-live -->
+
+  <!-- PAGE: PERSONA -->
+  <div class="page" id="page-persona">
+    <div class="persona-left">
+      <div class="persona-card">
+        <div class="p-avatar" id="p-avatar">🎮</div>
+        <div class="p-name" id="p-name">—</div>
+        <div class="p-bio" id="p-bio">Kliknij ANALIZUJ STYL po sesji.</div>
+        <div class="p-traits" id="p-traits"></div>
+      </div>
+      <div class="dna-section">
+        <div class="dna-section-title">DNA Streamera</div>
+        <div class="dna-item"><div class="dna-row"><span>Humor</span><strong id="dv-humor">—</strong></div><div class="dna-track"><div class="dna-fill g" id="df-humor" style="width:0%"></div></div></div>
+        <div class="dna-item"><div class="dna-row"><span>Energia</span><strong id="dv-energy">—</strong></div><div class="dna-track"><div class="dna-fill r" id="df-energy" style="width:0%"></div></div></div>
+        <div class="dna-item"><div class="dna-row"><span>Storytelling</span><strong id="dv-story">—</strong></div><div class="dna-track"><div class="dna-fill b" id="df-story" style="width:0%"></div></div></div>
+        <div class="dna-item"><div class="dna-row"><span>Interakcja</span><strong id="dv-chat">—</strong></div><div class="dna-track"><div class="dna-fill a" id="df-chat" style="width:0%"></div></div></div>
+        <div class="dna-item"><div class="dna-row"><span>Tempo</span><strong id="dv-pace">—</strong></div><div class="dna-track"><div class="dna-fill g" id="df-pace" style="width:0%"></div></div></div>
+        <div class="dna-item"><div class="dna-row"><span>Wulgarność</span><strong id="dv-raw">—</strong></div><div class="dna-track"><div class="dna-fill r" id="df-raw" style="width:0%"></div></div></div>
+      </div>
+      <div class="topics-wrap" id="topics-wrap" style="display:none">
+        <div class="topics-wrap-title">Ulubione tematy</div>
+        <div class="topics-list" id="topics-list"></div>
+      </div>
+      <div class="persona-actions">
+        <button class="btn-sm green" id="btn-analyze-persona" onclick="analyzePersona()">🧬 ANALIZUJ STYL</button>
+        <button class="btn-sm blue" onclick="exportMoments()">💾 EKSPORT MOMENTÓW</button>
+        <button class="btn-sm red" onclick="resetPersona()">🗑 RESETUJ PERSONĘ</button>
+      </div>
+      <div class="persona-thinking-row" id="persona-thinking">
+        <div class="dots"><span></span><span></span><span></span></div>BUDUJĘ PROFIL...
+      </div>
+    </div>
+    <div class="persona-right">
+      <div class="persona-tabs">
+        <div class="p-tab active" onclick="pTab('insights')">Insighty</div>
+        <div class="p-tab" onclick="pTab('moments')">Momenty</div>
+        <div class="p-tab" onclick="pTab('sessions')">Sesje</div>
+      </div>
+      <div class="p-content active" id="pt-insights">
+        <div class="scrollable" id="insights-list">
+          <div class="p-empty"><div class="p-empty-icon">💡</div><div>Przeprowadź analizę sesji.<br>AI wyciągnie insighty z Twojego streamu.</div></div>
+        </div>
+      </div>
+      <div class="p-content" id="pt-moments">
+        <div class="scrollable" id="moments-list">
+          <div class="p-empty"><div class="p-empty-icon">⭐</div><div>Najlepsze momenty pojawią się<br>automatycznie lub po analizie.</div></div>
+        </div>
+      </div>
+      <div class="p-content" id="pt-sessions">
+        <div class="scrollable" id="sessions-list">
+          <div class="p-empty"><div class="p-empty-icon">📅</div><div>Historia sesji pojawi się<br>po zakończeniu i analizie streamu.</div></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- end page-persona -->
+
+  <!-- PAGE: SCENARIOS -->
+  <div class="page" id="page-scenarios">
+    <div class="scenarios-left">
+      <div class="scen-option-list">
+        <div class="scen-btn active" id="scen-btn-intro" onclick="selectScen('intro')">
+          <div class="scen-btn-icon">🚀</div>
+          <div class="scen-btn-info"><div class="scen-btn-title">Intro streamu</div><div class="scen-btn-desc">Pierwsze 3 minuty — zahacz widza od razu</div></div>
+        </div>
+        <div class="scen-btn" id="scen-btn-full" onclick="selectScen('full')">
+          <div class="scen-btn-icon">📺</div>
+          <div class="scen-btn-info"><div class="scen-btn-title">Pełny scenariusz</div><div class="scen-btn-desc">Cały plan streamu z sekcjami i przejściami</div></div>
+        </div>
+        <div class="scen-btn" id="scen-btn-rescue" onclick="selectScen('rescue')">
+          <div class="scen-btn-icon">🆘</div>
+          <div class="scen-btn-info"><div class="scen-btn-title">Ratunkowe tematy</div><div class="scen-btn-desc">Gdy nie wiesz co mówić — 5 tematów na teraz</div></div>
+        </div>
+        <div class="scen-btn" id="scen-btn-hook" onclick="selectScen('hook')">
+          <div class="scen-btn-icon">🎣</div>
+          <div class="scen-btn-info"><div class="scen-btn-title">Hooki i CTA</div><div class="scen-btn-desc">Zdania które zatrzymują widza przed wyjściem</div></div>
+        </div>
+        <div class="scen-btn" id="scen-btn-outro" onclick="selectScen('outro')">
+          <div class="scen-btn-icon">👋</div>
+          <div class="scen-btn-info"><div class="scen-btn-title">Outro & zakończenie</div><div class="scen-btn-desc">Jak zakończyć stream żeby widz wrócił</div></div>
+        </div>
+      </div>
+      <div class="scen-params">
+        <div class="scen-param-title">Parametry</div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Temat / gra / event</label>
+          <input type="text" id="scen-topic" placeholder="np. Minecraft Hardcore, CS2 rankedy..."/>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Długość streamu</label>
+          <input type="text" id="scen-duration" placeholder="np. 3 godziny"/>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Nastrój / energia</label>
+          <input type="text" id="scen-mood" placeholder="np. hype, relax, competitive..."/>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Dodatkowe uwagi</label>
+          <textarea id="scen-notes" style="min-height:55px" placeholder="np. mam gościa, robię giveaway, specjalny event..."></textarea>
+        </div>
+        <button class="btn-generate" id="btn-generate" onclick="generateScenario()">GENERUJ →</button>
+      </div>
+    </div>
+    <div class="scenarios-right">
+      <div class="scen-output-header">
+        <div class="col-label" id="scen-output-title">Wybierz typ scenariusza i kliknij GENERUJ</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-sm blue" style="padding:4px 8px;font-size:9px" onclick="copyScenario()">KOPIUJ</button>
+          <button class="btn-sm green" style="padding:4px 8px;font-size:9px" onclick="exportScenario()">EKSPORT</button>
+        </div>
+      </div>
+      <div class="scen-generating" id="scen-generating">
+        <div class="dots"><span></span><span></span><span></span></div>GENERUJĘ SCENARIUSZ...
+      </div>
+      <div class="scen-output-scroll">
+        <div id="scen-output">
+          <div class="p-empty"><div class="p-empty-icon">📋</div><div>Scenariusz pojawi się tutaj.<br>Wybierz typ i kliknij GENERUJ.</div></div>
+        </div>
+      </div>
+      <div class="scen-hist-list" id="scen-hist-list" style="display:none"></div>
+    </div>
+  </div><!-- end page-scenarios -->
+
+  <!-- PAGE: TIMER -->
+  <div class="page" id="page-timer">
+    <div class="timer-left">
+      <div class="big-timer">
+        <div class="big-timer-lbl">CZAS STREAMU</div>
+        <div class="big-timer-val" id="main-timer">00:00:00</div>
+        <div class="timer-controls">
+          <button class="btn-timer start" id="btn-timer-main" onclick="toggleMainTimer()">START</button>
+          <button class="btn-timer reset" onclick="resetMainTimer()">RESET</button>
+        </div>
+      </div>
+      <div class="segment-timer">
+        <div class="seg-timer-title">Aktualny segment</div>
+        <div class="seg-current" id="seg-current">
+          <div class="seg-current-name" id="seg-name">Brak segmentu</div>
+          <div class="seg-current-time" id="seg-time">—</div>
+          <div class="seg-progress"><div class="seg-progress-fill" id="seg-prog-fill" style="width:0%"></div></div>
+        </div>
+        <button class="btn-next-seg" onclick="nextSegment()">NASTĘPNY SEGMENT →</button>
+      </div>
+      <div class="plan-builder">
+        <div class="plan-builder-title">Dodaj segment</div>
+        <div class="plan-add-row">
+          <input type="text" class="plan-add-input" id="seg-add-name" placeholder="Nazwa segmentu..." onkeydown="if(event.key==='Enter')addSegment()"/>
+          <input type="number" class="plan-add-dur" id="seg-add-dur" placeholder="min" min="1" max="180"/>
+          <button class="btn-add-seg" onclick="addSegment()">+</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">Wpisz nazwę i czas w minutach</div>
+      </div>
+    </div>
+    <div class="timer-right">
+      <div class="col-header">
+        <div class="col-label">Plan Streamu</div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-sm green" style="padding:4px 8px;font-size:9px" onclick="loadDefaultPlan()">DOMYŚLNY PLAN</button>
+          <button class="btn-sm red" style="padding:4px 8px;font-size:9px" onclick="clearPlan()">WYCZYŚĆ</button>
+        </div>
+      </div>
+      <div class="plan-list" id="plan-list">
+        <div class="p-empty"><div class="p-empty-icon">📋</div><div>Dodaj segmenty po lewej<br>lub wczytaj domyślny plan.</div></div>
+      </div>
+      <div class="timer-notes">
+        <div class="timer-notes-title">Notatki do streamu</div>
+        <textarea class="timer-notes-area" id="stream-notes" placeholder="Tematy do poruszenia, przypomnienia, giveaway info..."></textarea>
+      </div>
+    </div>
+  </div><!-- end page-timer -->
+
+</div><!-- end app -->
+
+<div class="error-toast" id="err-toast"></div>
+<div class="success-toast" id="ok-toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════════
+let S = {
+  openaiKey: '', anthropicKey: '', name: '', persona: '', lang: 'pl',
+
+  // recording
+  isRec: false, mediaRecorder: null, audioChunks: [], audioStream: null,
+  analyser: null, animFrame: null,
+  chunkDur: 8000, chunkElapsed: 0, chunkTimer: null, chunkCount: 0,
+
+  // transcript
+  transcript: [], wordCount: 0, totalSecs: 0,
+
+  // session timer
+  sessionStart: null, sessionTimerInt: null,
+
+  // coaching
+  coachOn: false, coachThinking: false, coachHist: [],
+
+  // persona (persisted)
+  persona_data: { bio:'', traits:[], dna:{humor:0,energy:0,story:0,chat:0,pace:0,raw:0}, topics:[], moments:[], sessions:[], insights:[] },
+  personaThinking: false,
+
+  // scenarios
+  currentScen: 'intro', scenHist: [], scenThinking: false,
+
+  // timer / plan
+  mainTimerRunning: false, mainTimerSecs: 0, mainTimerInt: null,
+  plan: [], currentSegIdx: -1, segElapsed: 0, segTimerInt: null,
+
+  VOL_BARS: 22
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════════════════════════════════
+function launch() {
+  const ok = document.getElementById('cfg-openai').value.trim();
+  const ak = document.getElementById('cfg-anthropic').value.trim();
+  const nm = document.getElementById('cfg-name').value.trim();
+  const pe = document.getElementById('cfg-persona').value.trim();
+  const lg = document.getElementById('cfg-lang').value.trim() || 'pl';
+
+  if (!ok.startsWith('sk-')) { showErr('Podaj prawidłowy klucz OpenAI (sk-...)'); return; }
+
+  S.openaiKey = ok; S.anthropicKey = ak;
+  S.name = nm; S.persona = pe; S.lang = lg;
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  buildVolBars();
+  startSessionTimer();
+  loadPersonaFromStorage();
+  renderPersonaUI();
+  log('ℹ️', 'StreamMind gotowy', true);
+}
+
+function goSetup() {
+  if (S.isRec) stopRec();
+  document.getElementById('setup').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const map = {live:0, persona:1, scenarios:2, timer:3};
+  tabs[map[id]]?.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SESSION TIMER
+// ═══════════════════════════════════════════════════════════════════
+function startSessionTimer() {
+  S.sessionStart = Date.now();
+  S.sessionTimerInt = setInterval(() => {
+    const e = Math.floor((Date.now() - S.sessionStart) / 1000);
+    const h = String(Math.floor(e/3600)).padStart(2,'0');
+    const m = String(Math.floor((e%3600)/60)).padStart(2,'0');
+    const s = String(e%60).padStart(2,'0');
+    const el = document.getElementById('session-timer');
+    el.textContent = `${h}:${m}:${s}`;
+    el.classList.toggle('active', S.isRec);
+  }, 1000);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  VOLUME BARS
+// ═══════════════════════════════════════════════════════════════════
+function buildVolBars() {
+  const w = document.getElementById('vol-wrap');
+  w.innerHTML = '';
+  for (let i = 0; i < S.VOL_BARS; i++) {
+    const b = document.createElement('div');
+    b.className = 'vol-bar'; b.id = `vb${i}`; w.appendChild(b);
+  }
+}
+
+function setVol(level) {
+  const n = Math.round(level * S.VOL_BARS);
+  for (let i = 0; i < S.VOL_BARS; i++) {
+    const el = document.getElementById(`vb${i}`);
+    if (!el) continue;
+    if (i < n) { el.classList.add('active'); el.style.height = (3 + Math.random()*18) + 'px'; }
+    else { el.classList.remove('active'); el.style.height = '3px'; }
+  }
+}
+
+function resetVol() {
+  for (let i = 0; i < S.VOL_BARS; i++) {
+    const el = document.getElementById(`vb${i}`);
+    if (el) { el.classList.remove('active'); el.style.height = '3px'; }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RECORDING (M1)
+// ═══════════════════════════════════════════════════════════════════
+async function toggleRec() {
+  S.isRec ? stopRec() : await startRec();
+}
+
+async function startRec() {
+  try {
+    S.audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch(e) { showErr('Brak dostępu do mikrofonu: ' + e.message); return; }
+
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = ctx.createMediaStreamSource(S.audioStream);
+  S.analyser = ctx.createAnalyser(); S.analyser.fftSize = 256;
+  src.connect(S.analyser);
+  const arr = new Uint8Array(S.analyser.frequencyBinCount);
+  (function draw() {
+    S.animFrame = requestAnimationFrame(draw);
+    S.analyser.getByteFrequencyData(arr);
+    setVol(arr.reduce((a,b)=>a+b,0)/arr.length/128);
+  })();
+
+  S.mediaRecorder = new MediaRecorder(S.audioStream, { mimeType: getBestMime() });
+  S.audioChunks = [];
+  S.mediaRecorder.ondataavailable = e => { if (e.data.size > 0) S.audioChunks.push(e.data); };
+  S.mediaRecorder.onstop = async () => {
+    if (!S.audioChunks.length) return;
+    const blob = new Blob(S.audioChunks, { type: S.mediaRecorder.mimeType });
+    S.audioChunks = [];
+    await whisper(blob);
+  };
+
+  S.chunkElapsed = 0;
+  S.mediaRecorder.start();
+  S.chunkTimer = setInterval(() => {
+    S.chunkElapsed += 500;
+    const pct = Math.min(S.chunkElapsed / S.chunkDur * 100, 100);
+    document.getElementById('chunk-fill').style.width = pct + '%';
+    document.getElementById('chunk-lbl').textContent = `${(S.chunkElapsed/1000).toFixed(1)}s / ${S.chunkDur/1000}s`;
+    if (S.chunkElapsed >= S.chunkDur) {
+      S.mediaRecorder.stop();
+      S.chunkElapsed = 0;
+      S.totalSecs += S.chunkDur / 1000;
+      updateStats();
+      if (S.isRec) setTimeout(() => { if (S.isRec) { S.audioChunks=[]; S.mediaRecorder.start(); } }, 120);
+    }
+  }, 500);
+
+  S.isRec = true;
+  setStatus('live', 'NAGRYWA');
+  updateRecBtn();
+  log('🎙️', 'Rozpoczęto nagrywanie');
+}
+
+function stopRec() {
+  S.isRec = false;
+  clearInterval(S.chunkTimer);
+  S.chunkElapsed = 0;
+  document.getElementById('chunk-fill').style.width = '0%';
+  document.getElementById('chunk-lbl').textContent = '— / —';
+  if (S.mediaRecorder?.state !== 'inactive') S.mediaRecorder.stop();
+  S.audioStream?.getTracks().forEach(t => t.stop());
+  S.audioStream = null;
+  if (S.animFrame) { cancelAnimationFrame(S.animFrame); S.animFrame = null; }
+  resetVol();
+  setStatus('idle', 'GOTOWY');
+  updateRecBtn();
+  log('⏹️', 'Zatrzymano nagrywanie');
+}
+
+function updateRecBtn() {
+  const b = document.getElementById('btn-rec');
+  if (S.isRec) {
+    b.classList.add('recording');
+    b.innerHTML = `<svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>STOP`;
+  } else {
+    b.classList.remove('recording');
+    b.innerHTML = `<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></svg>NAGRAJ`;
+  }
+}
+
+function getBestMime() {
+  for (const t of ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'])
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  WHISPER API (M1)
+// ═══════════════════════════════════════════════════════════════════
+async function whisper(blob) {
+  if (blob.size < 800) return;
+  document.getElementById('proc-ind').classList.add('active');
+  log('🔄', `Transkrybuję chunk #${S.chunkCount + 1}...`);
+
+  const fd = new FormData();
+  fd.append('file', blob, 'audio.webm');
+  fd.append('model', 'whisper-1');
+  fd.append('language', S.lang);
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${S.openaiKey}` },
+      body: fd
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json();
+    const text = data.text?.trim();
+    if (text) {
+      S.chunkCount++;
+      addTranscriptEntry(text);
+      log('✅', `"${text.substring(0,45)}${text.length>45?'...':''}"`);
+    } else {
+      log('🔇', 'Cisza');
+    }
+  } catch(e) {
+    showErr('Whisper: ' + e.message);
+    log('❌', 'Błąd Whisper: ' + e.message);
+  } finally {
+    document.getElementById('proc-ind').classList.remove('active');
+    updateStats();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  TRANSCRIPT UI
+// ═══════════════════════════════════════════════════════════════════
+function addTranscriptEntry(text) {
+  document.getElementById('t-empty')?.remove();
+  const e = { text, time: now(), id: Date.now() };
+  S.transcript.push(e);
+  S.wordCount += text.split(/\s+/).filter(Boolean).length;
+
+  const scroll = document.getElementById('transcript-scroll');
+  const el = document.createElement('div');
+  el.className = 't-entry';
+  el.innerHTML = `<div class="t-time">${e.time}</div><div class="t-text">${esc(text)}</div>`;
+  scroll.appendChild(el);
+  scroll.scrollTop = scroll.scrollHeight;
+
+  // auto-coach every 3 chunks
+  if (S.coachOn && !S.coachThinking && S.transcript.length % 3 === 0)
+    setTimeout(() => runCoach('auto'), 500);
+}
+
+function clearTranscript() {
+  if (!confirm('Wyczyścić transkrypt?')) return;
+  S.transcript = []; S.wordCount = 0; S.chunkCount = 0; S.totalSecs = 0;
+  document.getElementById('transcript-scroll').innerHTML =
+    `<div class="t-empty" id="t-empty"><div class="t-empty-icon">🎙️</div><p>Naciśnij <strong>NAGRAJ</strong> i zacznij mówić.<br>Transkrypcja pojawi się tutaj w czasie rzeczywistym.</p></div>`;
+  updateStats();
+  log('🗑️', 'Transkrypt wyczyszczony');
+}
+
+function exportTranscript() {
+  if (!S.transcript.length) { showErr('Brak transkryptu'); return; }
+  const hdr = `StreamMind Transkrypt — ${S.name}\nSesja: ${new Date().toLocaleString('pl-PL')}\n${'─'.repeat(50)}\n\n`;
+  const body = S.transcript.map(e => `[${e.time}] ${e.text}`).join('\n');
+  download(`streammind-transkrypt-${Date.now()}.txt`, hdr + body);
+  log('💾', 'Transkrypt wyeksportowany');
+}
+
+function updateStats() {
+  document.getElementById('st-words').textContent = S.wordCount;
+  document.getElementById('st-chunks').textContent = S.chunkCount;
+  document.getElementById('st-dur').textContent = S.totalSecs + 's';
+  document.getElementById('word-count-lbl').textContent = S.wordCount + ' słów';
+  if (S.totalSecs > 0) document.getElementById('st-wpm').textContent = Math.round(S.wordCount/S.totalSecs*60);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  AI COACH (M2)
+// ═══════════════════════════════════════════════════════════════════
+function toggleCoach() {
+  if (!S.anthropicKey?.startsWith('sk-ant-')) {
+    showErr('Brak klucza Anthropic (sk-ant-...) — wróć do ustawień'); return;
+  }
+  S.coachOn = !S.coachOn;
+  document.getElementById('coach-track').classList.toggle('on', S.coachOn);
+  document.getElementById('coach-lbl').textContent = S.coachOn ? 'ON' : 'OFF';
+  document.getElementById('quick-tags').style.display = S.coachOn ? 'flex' : 'none';
+  document.getElementById('btn-coach-now').disabled = !S.coachOn;
+  if (S.coachOn) log('🤖', 'AI Coach włączony');
+  else { log('🤖', 'AI Coach wyłączony'); resetCoachCard(); }
+}
+
+async function manualCoach(type) {
+  if (!S.coachOn || S.coachThinking) return;
+  await runCoach(type);
+}
+
+async function runCoach(mode) {
+  if (!S.anthropicKey || !S.coachOn || S.coachThinking) return;
+  if (!S.transcript.length) { showErr('Brak transkryptu — zacznij nagrywać'); return; }
+
+  S.coachThinking = true;
+  document.getElementById('coach-thinking').classList.add('active');
+  document.getElementById('btn-coach-now').disabled = true;
+
+  const recent = S.transcript.slice(-12).map(e=>e.text).join(' ');
+  const modeMap = {
+    auto: 'Przeanalizuj i daj jedną konkretną podpowiedź jak poprawić stream teraz.',
+    joke: 'Zasugeruj konkretny żart lub zabawne nawiązanie pasujące do tego co mówi streamer.',
+    energy: 'Zasugeruj jak teraz podnieść energię i tempo — co konkretnie powiedzieć lub zrobić.',
+    engage: 'Zasugeruj jak zaangażować czat teraz — konkretne pytanie lub wyzwanie.',
+    slow: 'Zasugeruj jak płynnie zwolnić i przejść do spokojniejszej części.'
+  };
+
+  const sys = `Jesteś AI Coachem dla streamera "${S.name}".${S.persona ? ` Persona: ${S.persona}` : ''}
+Dajesz KRÓTKIE, KONKRETNE podpowiedzi (max 2 zdania). Piszesz po polsku.
+Odpowiadaj TYLKO JSON: {"type":"urgent"|"positive"|"warn"|"info","headline":"max 10 słów","detail":"opcjonalne max 20 słów"}`;
+
+  try {
+    const r = await callClaude(sys, `${modeMap[mode]||modeMap.auto}\n\nOstatnie słowa:\n"${recent}"`);
+    const parsed = safeJson(r, { type:'info', headline: r.substring(0,60), detail:'' });
+    showCoachCard(parsed);
+    addCoachHist(parsed);
+    log('🤖', `Coach: ${parsed.headline}`);
+    // auto-capture positive moments for persona
+    if (parsed.type === 'positive') captureMoment('hype', S.transcript.slice(-2).map(e=>e.text).join(' ').substring(0,60), parsed.headline);
+  } catch(e) {
+    showErr('Coach: ' + e.message);
+    log('❌', 'Błąd coach: ' + e.message);
+  } finally {
+    S.coachThinking = false;
+    document.getElementById('coach-thinking').classList.remove('active');
+    document.getElementById('btn-coach-now').disabled = !S.coachOn;
+  }
+}
+
+function showCoachCard(d) {
+  const card = document.getElementById('coach-card');
+  const tl = { urgent:'🚨 PILNE', positive:'✅ ŚWIETNIE', warn:'⚠️ UWAGA', info:'💡 WSKAZÓWKA' };
+  card.className = `coach-card ${d.type||'info'}`;
+  card.innerHTML = `
+    <div class="coach-card-type ${d.type||'info'}">${tl[d.type]||'💡 WSKAZÓWKA'}</div>
+    <div class="coach-card-text">${esc(d.headline||'')}</div>
+    ${d.detail ? `<div class="coach-card-sub">${esc(d.detail)}</div>` : ''}`;
+}
+
+function resetCoachCard() {
+  document.getElementById('coach-card').className = 'coach-card';
+  document.getElementById('coach-card').innerHTML = `<div class="coach-idle"><div style="font-size:26px;opacity:0.25">🤖</div><div>Włącz AI Coacha i zacznij nagrywać.</div></div>`;
+}
+
+function addCoachHist(d) {
+  S.coachHist.unshift(d);
+  const hist = document.getElementById('coach-hist');
+  if (hist.querySelector('[style]')) hist.innerHTML = '';
+  const tl = { urgent:'🚨 PILNE', positive:'✅', warn:'⚠️', info:'💡' };
+  const el = document.createElement('div');
+  el.className = 'ch-item';
+  el.innerHTML = `<div class="ch-item-top"><div class="ch-type ${d.type}">${tl[d.type]||'💡'} ${(d.type||'info').toUpperCase()}</div><div class="ch-time">${now()}</div></div><div class="ch-text">${esc(d.headline)}</div>`;
+  hist.insertBefore(el, hist.firstChild);
+  while (hist.children.length > 25) hist.removeChild(hist.lastChild);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  PERSONA (M3)
+// ═══════════════════════════════════════════════════════════════════
+function loadPersonaFromStorage() {
+  try {
+    const k = `sm_persona_${S.name}`;
+    const saved = localStorage.getItem(k);
+    if (saved) S.persona_data = { ...S.persona_data, ...JSON.parse(saved) };
+  } catch(e) {}
+}
+
+function savePersona() {
+  try { localStorage.setItem(`sm_persona_${S.name}`, JSON.stringify(S.persona_data)); } catch(e) {}
+}
+
+function captureMoment(type, text, why) {
+  S.persona_data.moments.unshift({ type, text, why: why||'', time: now() });
+  S.persona_data.moments = S.persona_data.moments.slice(0,30);
+  savePersona();
+  renderMoments();
+}
+
+async function analyzePersona() {
+  if (!S.anthropicKey?.startsWith('sk-ant-')) { showErr('Brak klucza Anthropic'); return; }
+  if (S.transcript.length < 3) { showErr('Za mało transkryptu — nagraj więcej'); return; }
+  if (S.personaThinking) return;
+
+  S.personaThinking = true;
+  document.getElementById('persona-thinking').classList.add('active');
+  document.getElementById('btn-analyze-persona').disabled = true;
+
+  const full = S.transcript.map(e=>e.text).join(' ');
+  const wpm = S.totalSecs > 0 ? Math.round(S.wordCount/S.totalSecs*60) : 0;
+
+  const sys = `Jesteś ekspertem od analizy stylu streamerów. Odpowiadasz TYLKO w JSON bez żadnego tekstu poza JSON.`;
+  const prompt = `Przeanalizuj transkrypt streamera "${S.name}" i zwróć JSON:
+{
+  "bio": "1-2 zdania o stylu i osobowości",
+  "traits": ["cecha1","cecha2","cecha3","cecha4"],
+  "dna": {"humor":0-100,"energy":0-100,"story":0-100,"chat":0-100,"pace":0-100,"raw":0-100},
+  "topics": ["temat1","temat2","temat3"],
+  "moments": [{"type":"joke|hype|story|insight","text":"cytat max 60 znaków","why":"dlaczego dobry max 40 znaków"}],
+  "insights": ["konkretna wskazówka max 60 znaków"]
+}
+Reguły: moments=3-5 najlepszych, insights=3-4 obserwacje, dna.pace: ${wpm}wpm→skala 0-100 (120wpm=50,180wpm=80), pisz po polsku.
+Transkrypt: "${full.substring(0,3500)}"`;
+
+  try {
+    const r = await callClaude(sys, prompt, 1000);
+    const parsed = safeJson(r, null);
+    if (!parsed) throw new Error('Nie udało się sparsować odpowiedzi');
+
+    if (parsed.bio) S.persona_data.bio = parsed.bio;
+    if (parsed.traits) S.persona_data.traits = [...new Set([...S.persona_data.traits, ...parsed.traits])].slice(0,8);
+    if (parsed.dna) S.persona_data.dna = { ...S.persona_data.dna, ...parsed.dna };
+    if (parsed.topics) S.persona_data.topics = [...new Set([...S.persona_data.topics, ...parsed.topics])].slice(0,12);
+    if (parsed.moments) S.persona_data.moments = [...parsed.moments.map(m=>({...m,time:now()})), ...S.persona_data.moments].slice(0,30);
+    if (parsed.insights) S.persona_data.insights = parsed.insights;
+
+    const sessDur = S.sessionStart ? Math.floor((Date.now()-S.sessionStart)/1000) : S.totalSecs;
+    S.persona_data.sessions.unshift({ date: new Date().toLocaleDateString('pl-PL'), time: now(), duration: sessDur, words: S.wordCount, chunks: S.chunkCount, summary: parsed.bio||'—' });
+    S.persona_data.sessions = S.persona_data.sessions.slice(0,20);
+
+    savePersona();
+    renderPersonaUI();
+    showOk('Profil zaktualizowany!');
+    log('🧬', 'Analiza persony zakończona');
+    goPage('persona');
+  } catch(e) {
+    showErr('Analiza: ' + e.message);
+    log('❌', 'Błąd analizy: ' + e.message);
+  } finally {
+    S.personaThinking = false;
+    document.getElementById('persona-thinking').classList.remove('active');
+    document.getElementById('btn-analyze-persona').disabled = false;
+  }
+}
+
+function exportMoments() {
+  if (!S.persona_data.moments.length) { showErr('Brak momentów do eksportu'); return; }
+  const hdr = `StreamMind — Najlepsze Momenty\nStreamer: ${S.name}\nEksport: ${new Date().toLocaleString('pl-PL')}\n${'─'.repeat(50)}\n\n`;
+  const body = S.persona_data.moments.map(m =>
+    `[${m.time||'—'}] ${(m.type||'').toUpperCase()}\n${m.text}\n${m.why ? '→ '+m.why : ''}\n`
+  ).join('\n');
+  download(`streammind-momenty-${Date.now()}.txt`, hdr + body);
+  showOk('Momenty wyeksportowane!');
+}
+
+function resetPersona() {
+  if (!confirm(`Usunąć cały profil ${S.name}? Tej operacji nie można cofnąć.`)) return;
+  S.persona_data = { bio:'', traits:[], dna:{humor:0,energy:0,story:0,chat:0,pace:0,raw:0}, topics:[], moments:[], sessions:[], insights:[] };
+  savePersona();
+  renderPersonaUI();
+  showOk('Profil wyczyszczony');
+  log('🗑️', 'Persona zresetowana');
+}
+
+function renderPersonaUI() {
+  const d = S.persona_data;
+
+  // left panel
+  document.getElementById('p-name').textContent = S.name || '—';
+  document.getElementById('p-bio').textContent = d.bio || 'Kliknij ANALIZUJ STYL po sesji.';
+  document.getElementById('p-traits').innerHTML = d.traits.map(t => `<div class="p-trait">${esc(t)}</div>`).join('');
+
+  // DNA bars
+  const dnaMap = { humor:'g', energy:'r', story:'b', chat:'a', pace:'g', raw:'r' };
+  const dnaLabel = (k, v) => {
+    const opts = {
+      humor: ['Niski','Średni','Wysoki','🔥 MAX'], energy: ['Spokojny','Umiarkowany','Energiczny','⚡ MAX'],
+      story: ['Brak','Trochę','Dobry','📖 Mistrz'], chat: ['Rzadko','Czasem','Często','💬 Non-stop'],
+      pace: ['Wolno','Normalnie','Szybko','🚀 Turbo'], raw: ['Czysty','Trochę','Często','🤬 Hardcore']
+    };
+    const o = opts[k]; if (!o) return v;
+    if (v<25) return o[0]; if (v<50) return o[1]; if (v<75) return o[2]; return o[3];
+  };
+  for (const k of Object.keys(d.dna)) {
+    const fill = document.getElementById(`df-${k}`);
+    const val = document.getElementById(`dv-${k}`);
+    if (fill) fill.style.width = (d.dna[k]||0) + '%';
+    if (val) val.textContent = dnaLabel(k, d.dna[k]||0);
+  }
+
+  // topics
+  const tw = document.getElementById('topics-wrap');
+  if (d.topics.length) {
+    tw.style.display = 'block';
+    document.getElementById('topics-list').innerHTML = d.topics.map(t => `<div class="p-trait learned">${esc(t)}</div>`).join('');
+  } else { tw.style.display = 'none'; }
+
+  renderInsights();
+  renderMoments();
+  renderSessions();
+}
+
+function renderInsights() {
+  const list = document.getElementById('insights-list');
+  if (!S.persona_data.insights.length) {
+    list.innerHTML = `<div class="p-empty"><div class="p-empty-icon">💡</div><div>Przeprowadź analizę sesji.<br>AI wyciągnie insighty z Twojego streamu.</div></div>`;
+    return;
+  }
+  list.innerHTML = S.persona_data.insights.map(ins =>
+    `<div class="insight-card">💡 ${esc(ins)}</div>`
+  ).join('');
+}
+
+function renderMoments() {
+  const list = document.getElementById('moments-list');
+  if (!S.persona_data.moments.length) {
+    list.innerHTML = `<div class="p-empty"><div class="p-empty-icon">⭐</div><div>Najlepsze momenty pojawią się<br>automatycznie lub po analizie.</div></div>`;
+    return;
+  }
+  const icons = { joke:'😂 ŻART', hype:'🔥 HYPE', story:'📖 HISTORIA', insight:'💡 INSIGHT' };
+  list.innerHTML = S.persona_data.moments.map(m => `
+    <div class="moment-card">
+      <div class="moment-card-top">
+        <div class="m-type ${m.type||'hype'}">${icons[m.type]||'⭐ MOMENT'}</div>
+        <div class="m-time">${m.time||'—'}</div>
+      </div>
+      <div class="m-text">${esc(m.text||'')}</div>
+      ${m.why ? `<div class="m-why">${esc(m.why)}</div>` : ''}
+    </div>`).join('');
+}
+
+function renderSessions() {
+  const list = document.getElementById('sessions-list');
+  if (!S.persona_data.sessions.length) {
+    list.innerHTML = `<div class="p-empty"><div class="p-empty-icon">📅</div><div>Historia sesji pojawi się<br>po zakończeniu i analizie streamu.</div></div>`;
+    return;
+  }
+  list.innerHTML = S.persona_data.sessions.map(s => `
+    <div class="session-card">
+      <div class="session-card-top">
+        <div class="session-date">${s.date} ${s.time}</div>
+        <div class="session-dur">${fmtDur(s.duration)}</div>
+      </div>
+      <div class="session-mini-stats">
+        <div class="s-stat"><strong>${s.words||0}</strong> słów</div>
+        <div class="s-stat"><strong>${s.chunks||0}</strong> transkrypcji</div>
+      </div>
+      <div class="session-bio">${esc(s.summary||'—')}</div>
+    </div>`).join('');
+}
+
+function pTab(id) {
+  document.querySelectorAll('.p-tab').forEach((t,i) => t.classList.toggle('active', ['insights','moments','sessions'][i]===id));
+  document.querySelectorAll('.p-content').forEach(c => c.classList.toggle('active', c.id===`pt-${id}`));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SCENARIOS (M4)
+// ═══════════════════════════════════════════════════════════════════
+function selectScen(type) {
+  S.currentScen = type;
+  document.querySelectorAll('.scen-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`scen-btn-${type}`)?.classList.add('active');
+}
+
+async function generateScenario() {
+  if (!S.anthropicKey?.startsWith('sk-ant-')) { showErr('Brak klucza Anthropic'); return; }
+  if (S.scenThinking) return;
+
+  S.scenThinking = true;
+  document.getElementById('btn-generate').disabled = true;
+  document.getElementById('scen-generating').classList.add('active');
+  document.getElementById('scen-output').innerHTML = '';
+
+  const topic = document.getElementById('scen-topic').value.trim();
+  const dur = document.getElementById('scen-duration').value.trim();
+  const mood = document.getElementById('scen-mood').value.trim();
+  const notes = document.getElementById('scen-notes').value.trim();
+  const d = S.persona_data;
+
+  const personaCtx = d.bio ? `Persona streamera: ${d.bio}` : (S.persona ? `Persona: ${S.persona}` : '');
+  const traitsCtx = d.traits.length ? `Cechy: ${d.traits.join(', ')}` : '';
+  const topicsCtx = d.topics.length ? `Ulubione tematy: ${d.topics.join(', ')}` : '';
+  const momentsCtx = d.moments.slice(0,3).map(m=>m.text).join(' | ');
+
+  const scenPrompts = {
+    intro: `Napisz scenariusz INTRO dla streamera "${S.name}" na pierwsze 3 minuty streamu.
+Zawrzyj: 1) Mocne otwarcie (pierwsze zdanie które zahacza) 2) Kim jesteś i co będzie dzisiaj 3) Dlaczego warto zostać 4) CTA do followowania.
+Format: czytelne sekcje z nagłówkami, konkretne zdania do powiedzenia na głos.`,
+
+    full: `Napisz PEŁNY PLAN STREAMU dla "${S.name}".
+Zawrzyj: strukturę z sekcjami, przejściami, zaplanuj energię (kiedy hype, kiedy spokojniej), podpowiedzi co mówić w każdej sekcji, momenty na interakcję z czatem.
+Format: sekcje z czasem i konkretną treścią.`,
+
+    rescue: `Wygeneruj 5 RATUNKOWYCH TEMATÓW dla "${S.name}" — na teraz, gdy streamer nie wie co mówić.
+Każdy temat: nazwa, 3-4 zdania do powiedzenia żeby rozpocząć rozmowę, dlaczego angażuje widownię.
+Dopasuj do osobowości i tematyki streamera.`,
+
+    hook: `Napisz 8 HOOKÓW i CTA dla "${S.name}" — zdania które zatrzymują widza przed wyjściem.
+Różne typy: cliffhanger, obietnica, pytanie do czatu, zapowiedź, ciekawostka, prowokacja.
+Dopasuj do stylu streamera. Format: każdy hook w osobnej sekcji z wyjaśnieniem kiedy go użyć.`,
+
+    outro: `Napisz scenariusz OUTRO dla "${S.name}" — zakończenie streamu które sprawi że widz wróci.
+Zawrzyj: podziękowanie (niebanalne), zapowiedź następnego streamu, CTA do sub/follow, ostatnia interakcja z czatem.
+Konkretne zdania do powiedzenia.`
+  };
+
+  const sys = `Jesteś ekspertem od content streamingowego. Piszesz konkretne, użyteczne scenariusze dla streamerów.
+${personaCtx}
+${traitsCtx}
+${topicsCtx}
+${momentsCtx ? `Przykłady dobrych momentów streamera: ${momentsCtx}` : ''}
+Pisz po polsku. Używaj NAGŁÓWKÓW (np. ### Sekcja) dla struktury. Bądź konkretny — podawaj zdania do powiedzenia, nie ogólne wskazówki.`;
+
+  const userMsg = `${scenPrompts[S.currentScen]}
+
+${topic ? `Temat / gra: ${topic}` : ''}
+${dur ? `Długość streamu: ${dur}` : ''}
+${mood ? `Nastrój: ${mood}` : ''}
+${notes ? `Dodatkowe uwagi: ${notes}` : ''}`;
+
+  try {
+    const r = await callClaude(sys, userMsg, 1500);
+    renderScenario(r);
+
+    S.scenHist.unshift({ type: S.currentScen, text: r, time: now(), preview: r.substring(0,80) });
+    S.scenHist = S.scenHist.slice(0,10);
+    renderScenHist();
+    log('📋', `Scenariusz "${S.currentScen}" wygenerowany`);
+  } catch(e) {
+    showErr('Generowanie: ' + e.message);
+    log('❌', 'Błąd scenariusza: ' + e.message);
+  } finally {
+    S.scenThinking = false;
+    document.getElementById('btn-generate').disabled = false;
+    document.getElementById('scen-generating').classList.remove('active');
+  }
+}
+
+function renderScenario(text) {
+  const typeNames = { intro:'🚀 Intro Streamu', full:'📺 Pełny Scenariusz', rescue:'🆘 Ratunkowe Tematy', hook:'🎣 Hooki i CTA', outro:'👋 Outro & Zakończenie' };
+  document.getElementById('scen-output-title').textContent = typeNames[S.currentScen] || 'Scenariusz';
+
+  // Convert markdown-ish to HTML
+  const html = text
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^---$/gm, '<hr style="border-color:var(--border);margin:12px 0">')
+    .split('\n').map(l => l.trim() ? `<p style="margin-bottom:6px">${l}</p>` : '<br>').join('');
+
+  document.getElementById('scen-output').innerHTML = `<div class="scen-result">${html}</div>`;
+}
+
+function renderScenHist() {
+  const list = document.getElementById('scen-hist-list');
+  if (!S.scenHist.length) { list.style.display = 'none'; return; }
+  list.style.display = 'flex';
+  const typeNames = { intro:'🚀 Intro', full:'📺 Pełny', rescue:'🆘 Ratunkowe', hook:'🎣 Hooki', outro:'👋 Outro' };
+  list.innerHTML = S.scenHist.map((h,i) => `
+    <div class="scen-hist-item" onclick="loadScenHist(${i})">
+      <div class="scen-hist-item-top">
+        <div class="scen-hist-type">${typeNames[h.type]||h.type}</div>
+        <div class="scen-hist-time">${h.time}</div>
+      </div>
+      <div class="scen-hist-preview">${esc(h.preview)}...</div>
+    </div>`).join('');
+}
+
+function loadScenHist(i) {
+  const h = S.scenHist[i];
+  if (!h) return;
+  S.currentScen = h.type;
+  renderScenario(h.text);
+}
+
+function copyScenario() {
+  const el = document.getElementById('scen-output');
+  const text = el.innerText;
+  if (!text || text.includes('Scenariusz pojawi się tutaj')) { showErr('Brak scenariusza'); return; }
+  navigator.clipboard.writeText(text).then(() => showOk('Skopiowano!')).catch(() => showErr('Nie udało się skopiować'));
+}
+
+function exportScenario() {
+  const el = document.getElementById('scen-output');
+  const text = el.innerText;
+  if (!text || text.includes('Scenariusz pojawi się tutaj')) { showErr('Brak scenariusza'); return; }
+  const hdr = `StreamMind Scenariusz — ${S.name}\nTyp: ${S.currentScen}\nData: ${new Date().toLocaleString('pl-PL')}\n${'─'.repeat(50)}\n\n`;
+  download(`streammind-scenariusz-${S.currentScen}-${Date.now()}.txt`, hdr + text);
+  showOk('Wyeksportowano!');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  TIMER & PLAN (M4b)
+// ═══════════════════════════════════════════════════════════════════
+function toggleMainTimer() {
+  if (S.mainTimerRunning) {
+    S.mainTimerRunning = false;
+    clearInterval(S.mainTimerInt);
+    document.getElementById('btn-timer-main').className = 'btn-timer start';
+    document.getElementById('btn-timer-main').textContent = 'START';
+    document.getElementById('main-timer').classList.remove('running');
+    if (S.segTimerInt) { clearInterval(S.segTimerInt); S.segTimerInt = null; }
+  } else {
+    S.mainTimerRunning = true;
+    document.getElementById('btn-timer-main').className = 'btn-timer pause';
+    document.getElementById('btn-timer-main').textContent = 'PAUZA';
+    document.getElementById('main-timer').classList.add('running');
+    S.mainTimerInt = setInterval(() => {
+      S.mainTimerSecs++;
+      const h = String(Math.floor(S.mainTimerSecs/3600)).padStart(2,'0');
+      const m = String(Math.floor((S.mainTimerSecs%3600)/60)).padStart(2,'0');
+      const s = String(S.mainTimerSecs%60).padStart(2,'0');
+      document.getElementById('main-timer').textContent = `${h}:${m}:${s}`;
+
+      // segment countdown
+      if (S.currentSegIdx >= 0 && S.currentSegIdx < S.plan.length) {
+        S.segElapsed++;
+        const seg = S.plan[S.currentSegIdx];
+        const total = seg.dur * 60;
+        const rem = Math.max(0, total - S.segElapsed);
+        const mm = String(Math.floor(rem/60)).padStart(2,'0');
+        const ss = String(rem%60).padStart(2,'0');
+        document.getElementById('seg-time').textContent = `${mm}:${ss} pozostało`;
+        const pct = Math.min(S.segElapsed/total*100, 100);
+        document.getElementById('seg-prog-fill').style.width = pct + '%';
+        if (rem === 0) {
+          document.getElementById('main-timer').classList.remove('running');
+          document.getElementById('main-timer').classList.add('warning');
+          setTimeout(() => document.getElementById('main-timer').classList.remove('warning'), 3000);
+        }
+        // update plan mini in topbar
+        updatePlanMini();
+      }
+    }, 1000);
+
+    // start first segment if none active
+    if (S.currentSegIdx < 0 && S.plan.length > 0) {
+      S.currentSegIdx = 0; S.segElapsed = 0;
+      renderPlanList();
+      updateSegDisplay();
+    }
+  }
+}
+
+function resetMainTimer() {
+  if (S.mainTimerRunning) toggleMainTimer();
+  S.mainTimerSecs = 0; S.currentSegIdx = -1; S.segElapsed = 0;
+  document.getElementById('main-timer').textContent = '00:00:00';
+  document.getElementById('main-timer').className = 'big-timer-val';
+  document.getElementById('seg-name').textContent = 'Brak segmentu';
+  document.getElementById('seg-time').textContent = '—';
+  document.getElementById('seg-prog-fill').style.width = '0%';
+  S.plan.forEach(s => s.done = false);
+  renderPlanList();
+  updatePlanMini();
+}
+
+function nextSegment() {
+  if (!S.plan.length) return;
+  if (S.currentSegIdx >= 0) S.plan[S.currentSegIdx].done = true;
+  S.currentSegIdx = Math.min(S.currentSegIdx + 1, S.plan.length - 1);
+  if (S.plan[S.currentSegIdx]?.done) S.plan[S.currentSegIdx].done = false;
+  S.segElapsed = 0;
+  renderPlanList();
+  updateSegDisplay();
+  updatePlanMini();
+}
+
+function updateSegDisplay() {
+  if (S.currentSegIdx < 0 || S.currentSegIdx >= S.plan.length) return;
+  const seg = S.plan[S.currentSegIdx];
+  document.getElementById('seg-name').textContent = seg.name;
+  const total = seg.dur * 60;
+  const rem = Math.max(0, total - S.segElapsed);
+  document.getElementById('seg-time').textContent = `${String(Math.floor(rem/60)).padStart(2,'0')}:${String(rem%60).padStart(2,'0')} pozostało`;
+}
+
+function addSegment() {
+  const name = document.getElementById('seg-add-name').value.trim();
+  const dur = parseInt(document.getElementById('seg-add-dur').value) || 15;
+  if (!name) { showErr('Wpisz nazwę segmentu'); return; }
+  S.plan.push({ name, dur, done: false });
+  document.getElementById('seg-add-name').value = '';
+  document.getElementById('seg-add-dur').value = '';
+  renderPlanList();
+  updatePlanMini();
+  log('📋', `Dodano segment: ${name} (${dur}min)`);
+}
+
+function removeSegment(i) {
+  S.plan.splice(i, 1);
+  if (S.currentSegIdx >= S.plan.length) S.currentSegIdx = S.plan.length - 1;
+  renderPlanList();
+  updatePlanMini();
+}
+
+function clearPlan() {
+  if (!confirm('Wyczyścić plan?')) return;
+  S.plan = []; S.currentSegIdx = -1; S.segElapsed = 0;
+  renderPlanList(); updatePlanMini();
+}
+
+function loadDefaultPlan() {
+  S.plan = [
+    { name: 'Intro & powitalnie', dur: 5, done: false },
+    { name: 'Warm-up / pierwsza gra', dur: 20, done: false },
+    { name: 'Główna treść', dur: 60, done: false },
+    { name: 'Interakcja z czatem', dur: 15, done: false },
+    { name: 'Przerwa', dur: 10, done: false },
+    { name: 'Druga runda', dur: 40, done: false },
+    { name: 'Outro & zakończenie', dur: 10, done: false }
+  ];
+  renderPlanList(); updatePlanMini();
+  showOk('Domyślny plan wczytany');
+}
+
+function renderPlanList() {
+  const list = document.getElementById('plan-list');
+  if (!S.plan.length) {
+    list.innerHTML = `<div class="p-empty"><div class="p-empty-icon">📋</div><div>Dodaj segmenty po lewej<br>lub wczytaj domyślny plan.</div></div>`;
+    return;
+  }
+  list.innerHTML = S.plan.map((seg, i) => `
+    <div class="plan-item ${i===S.currentSegIdx?'current':''} ${seg.done?'done':''}">
+      <div class="plan-item-num">${i+1}</div>
+      <div class="plan-item-name">${esc(seg.name)}</div>
+      <div class="plan-item-dur">${seg.dur}min</div>
+      <button class="plan-item-del" onclick="removeSegment(${i})">×</button>
+    </div>`).join('');
+}
+
+function updatePlanMini() {
+  const el = document.getElementById('plan-mini');
+  if (!S.plan.length) { el.innerHTML = 'Brak planu — dodaj go w zakładce Timer'; return; }
+  if (S.currentSegIdx < 0) { el.innerHTML = `Plan: ${S.plan.length} segmentów — kliknij START`; return; }
+  const seg = S.plan[S.currentSegIdx];
+  const done = S.plan.filter(s=>s.done).length;
+  el.innerHTML = `<strong>${seg?.name||'—'}</strong> · ${done}/${S.plan.length} segmentów`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  CLAUDE API HELPER
+// ═══════════════════════════════════════════════════════════════════
+async function callClaude(system, user, maxTokens = 300) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': S.anthropicKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens,
+      system,
+      messages: [{ role: 'user', content: user }]
+    })
+  });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+  const data = await res.json();
+  return data.content?.[0]?.text?.trim() || '';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function setStatus(type, label) {
+  const c = document.getElementById('status-chip');
+  c.className = 'chip' + (type==='live'?' live':'');
+  c.innerHTML = `<div class="chip-dot"></div>${label}`;
+}
+
+function log(icon, text, quiet=false) {
+  const al = document.getElementById('activity-log');
+  if (!al) return;
+  const el = document.createElement('div');
+  el.className = 'log-item';
+  el.innerHTML = `<div class="log-ico">${icon}</div><div class="log-txt">${text}</div><div class="log-tm">${now()}</div>`;
+  al.appendChild(el);
+  al.scrollTop = al.scrollHeight;
+  while (al.children.length > 60) al.removeChild(al.firstChild);
+}
+
+function showErr(msg) {
+  const t = document.getElementById('err-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function showOk(msg) {
+  const t = document.getElementById('ok-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function download(filename, text) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function now() {
+  return new Date().toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+function esc(t) {
+  return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function safeJson(text, fallback) {
+  try { return JSON.parse(text.replace(/```json|```/g,'').trim()); }
+  catch { return fallback; }
+}
+
+function fmtDur(secs) {
+  if (!secs) return '—';
+  const m = Math.floor(secs/60), s = secs%60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+</script>
+</body>
+</html>

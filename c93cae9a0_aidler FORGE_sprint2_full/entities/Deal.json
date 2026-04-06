@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "properties": {
+    "lead_id": {
+      "type": "string"
+    },
+    "lead_name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "value_eur": {
+      "type": "number"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "Neu",
+        "Kontaktiert",
+        "Demo",
+        "Angebot",
+        "Gewonnen",
+        "Verloren"
+      ]
+    },
+    "probability_pct": {
+      "type": "number"
+    },
+    "closed_at": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Deal"
+}

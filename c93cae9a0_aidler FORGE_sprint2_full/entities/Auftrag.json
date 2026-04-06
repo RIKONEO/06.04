@@ -1,0 +1,65 @@
+{
+  "type": "object",
+  "properties": {
+    "titel": {
+      "type": "string"
+    },
+    "beschreibung": {
+      "type": "string"
+    },
+    "kunde_name": {
+      "type": "string"
+    },
+    "kunde_telefon": {
+      "type": "string"
+    },
+    "kunde_email": {
+      "type": "string"
+    },
+    "adresse": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Neu",
+        "In Bearbeitung",
+        "Abgeschlossen",
+        "Storniert"
+      ]
+    },
+    "prioritaet": {
+      "type": "string",
+      "enum": [
+        "Normal",
+        "Dringend",
+        "Notfall"
+      ]
+    },
+    "betrag_eur": {
+      "type": "number"
+    },
+    "termin_datum": {
+      "type": "string"
+    },
+    "erledigt_datum": {
+      "type": "string"
+    },
+    "notizen": {
+      "type": "string"
+    },
+    "kategorie": {
+      "type": "string",
+      "enum": [
+        "Elektro",
+        "Sanit\u00e4r",
+        "Heizung",
+        "Maler",
+        "Tischler",
+        "Sonstiges"
+      ]
+    }
+  },
+  "required": [],
+  "name": "Auftrag"
+}

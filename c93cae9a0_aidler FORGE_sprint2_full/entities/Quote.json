@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "properties": {
+    "client_name": {
+      "type": "string"
+    },
+    "client_email": {
+      "type": "string"
+    },
+    "client_company": {
+      "type": "string"
+    },
+    "client_industry": {
+      "type": "string"
+    },
+    "selected_services": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "package_name": {
+      "type": "string"
+    },
+    "subtotal_eur": {
+      "type": "number"
+    },
+    "total_eur": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Neu",
+        "In Arbeit",
+        "Gesendet",
+        "Gewonnen",
+        "Verloren"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Quote"
+}

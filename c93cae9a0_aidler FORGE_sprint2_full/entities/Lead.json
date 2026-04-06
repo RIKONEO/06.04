@@ -1,0 +1,69 @@
+{
+  "type": "object",
+  "properties": {
+    "company_name": {
+      "type": "string"
+    },
+    "industry": {
+      "type": "string",
+      "enum": [
+        "Handwerk",
+        "Gastronomie",
+        "Gesundheit",
+        "B\u00fcro",
+        "Automotive",
+        "Handel",
+        "Sonstiges"
+      ]
+    },
+    "contact_name": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "website": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "product_match": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Neu",
+        "Kontaktiert",
+        "Demo",
+        "Angebot",
+        "Gewonnen",
+        "Verloren",
+        "Pause"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "next_follow_up_date": {
+      "type": "string"
+    },
+    "deal_value_eur": {
+      "type": "number"
+    }
+  },
+  "required": [],
+  "name": "Lead"
+}

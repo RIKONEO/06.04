@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoTalk — Conversation Coach</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #06060d;
+  --s1: #0b0b16;
+  --s2: #0f0f1e;
+  --s3: #141428;
+  --b1: #1a1a2e;
+  --b2: #222238;
+  --b3: #2e2e48;
+  --acc: #c8ff00;       /* acid yellow-green — PYRA color */
+  --acc-dim: rgba(200,255,0,0.09);
+  --acc2: #ff6b35;      /* orange accent */
+  --acc2-dim: rgba(255,107,53,0.09);
+  --acc3: #00d4ff;      /* cyan */
+  --acc3-dim: rgba(0,212,255,0.09);
+  --red: #ff3355;
+  --red-dim: rgba(255,51,85,0.09);
+  --text: #e0e0f0;
+  --muted: #4a4a68;
+  --muted2: #28283e;
+  --r: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* noise texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* scanlines */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px);
+  pointer-events: none; z-index: 9998;
+}
+
+/* ════════════════════════════════════
+   SETUP
+════════════════════════════════════ */
+#setup {
+  position: relative; z-index: 1;
+  flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+
+.setup-inner { width: 100%; max-width: 460px; }
+
+.setup-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 64px; letter-spacing: 6px; line-height: 1;
+  color: var(--acc); margin-bottom: 2px;
+}
+
+.setup-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 32px;
+}
+
+.setup-block {
+  background: var(--s1); border: 1px solid var(--b2);
+  border-radius: var(--r); overflow: hidden; margin-bottom: 12px;
+}
+
+.setup-block-hd {
+  padding: 8px 14px; background: var(--s2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--b1);
+}
+
+.setup-block-body { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+
+.f label {
+  display: block; font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 5px;
+}
+
+.f input, .f textarea {
+  width: 100%; background: var(--bg); border: 1px solid var(--b2);
+  border-radius: 6px; padding: 10px 12px; color: var(--text);
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.f input:focus, .f textarea:focus {
+  border-color: var(--acc); box-shadow: 0 0 0 3px rgba(200,255,0,0.06);
+}
+.f input::placeholder, .f textarea::placeholder { color: var(--muted2); }
+.f textarea { resize: vertical; min-height: 70px; font-family: 'DM Sans', sans-serif; font-size: 13px; line-height: 1.5; }
+.f .hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+.f .hint a { color: var(--acc3); text-decoration: none; }
+
+.btn-launch {
+  width: 100%; padding: 14px; margin-top: 4px;
+  background: var(--acc); color: #000; border: none; border-radius: var(--r);
+  font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 3px;
+  cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+}
+.btn-launch:hover { opacity: 0.88; }
+.btn-launch:active { transform: scale(0.99); }
+
+/* ════════════════════════════════════
+   APP SHELL
+════════════════════════════════════ */
+#app {
+  display: none; flex: 1; flex-direction: column; overflow: hidden;
+  position: relative; z-index: 1;
+}
+
+/* TOPBAR */
+.topbar {
+  height: 44px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; border-bottom: 1px solid var(--b1);
+  background: var(--s1); flex-shrink: 0; gap: 10px;
+}
+
+.topbar-logo {
+  font-family: 'Bebas Neue', sans-serif; font-size: 20px;
+  letter-spacing: 3px; color: var(--acc); flex-shrink: 0;
+}
+
+.topbar-mode {
+  display: flex; gap: 4px; background: var(--s2);
+  border: 1px solid var(--b2); border-radius: 6px; padding: 3px;
+}
+
+.mode-btn {
+  padding: 4px 12px; border-radius: 4px; cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+  transition: all 0.15s; border: none; background: none;
+}
+.mode-btn.active { background: var(--acc); color: #000; font-weight: 700; }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+
+.live-chip {
+  display: flex; align-items: center; gap: 5px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  letter-spacing: 1px; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 4px;
+  background: var(--s2); border: 1px solid var(--b2); color: var(--muted);
+}
+.live-chip.on { color: var(--red); background: var(--red-dim); border-color: rgba(255,51,85,0.3); }
+.live-chip-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.live-chip.on .live-chip-dot { animation: blink 1s infinite; }
+
+.btn-ico {
+  background: var(--s2); border: 1px solid var(--b2); border-radius: 5px;
+  padding: 5px 8px; color: var(--muted); font-size: 13px; cursor: pointer;
+  transition: color 0.15s; line-height: 1;
+}
+.btn-ico:hover { color: var(--text); }
+
+.timer-display {
+  font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 700;
+  color: var(--muted); min-width: 70px; text-align: center;
+}
+.timer-display.on { color: var(--acc); }
+
+/* ════════════════════════════════════
+   PRE-STREAM MODE
+════════════════════════════════════ */
+#mode-pre {
+  flex: 1; overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+#mode-pre::-webkit-scrollbar { width: 3px; }
+#mode-pre::-webkit-scrollbar-thumb { background: var(--b2); }
+
+.pre-header {
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+
+.pre-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 28px;
+  letter-spacing: 2px; color: var(--text);
+}
+
+.btn-gen {
+  padding: 10px 20px; background: var(--acc); color: #000; border: none;
+  border-radius: var(--r); font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px; letter-spacing: 2px; cursor: pointer; transition: opacity 0.15s;
+  display: flex; align-items: center; gap: 8px;
+}
+.btn-gen:hover { opacity: 0.88; }
+.btn-gen:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.pre-fields {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+
+.pre-field {
+  background: var(--s1); border: 1px solid var(--b2); border-radius: var(--r); overflow: hidden;
+}
+
+.pre-field.full { grid-column: 1 / -1; }
+
+.pre-field-label {
+  padding: 7px 12px; background: var(--s2);
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--b1);
+}
+
+.pre-field input, .pre-field textarea {
+  width: 100%; background: transparent; border: none;
+  padding: 10px 12px; color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none;
+}
+.pre-field input::placeholder, .pre-field textarea::placeholder { color: var(--muted2); }
+.pre-field textarea { resize: none; height: 60px; line-height: 1.5; }
+
+/* PLAN OUTPUT */
+.plan-output {
+  background: var(--s1); border: 1px solid var(--b1); border-radius: var(--r); overflow: hidden;
+}
+
+.plan-output-hd {
+  padding: 10px 14px; border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.plan-output-title {
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+}
+
+.plan-generating {
+  display: none; align-items: center; gap: 6px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  color: var(--acc); letter-spacing: 1px;
+}
+.plan-generating.on { display: flex; }
+
+.plan-content {
+  padding: 14px; font-size: 13px; line-height: 1.75; color: var(--text);
+  min-height: 80px; white-space: pre-wrap;
+}
+
+.plan-content.empty { color: var(--muted); font-style: italic; font-size: 12px; }
+
+.plan-content h3 {
+  font-family: 'Bebas Neue', sans-serif; font-size: 18px;
+  letter-spacing: 2px; color: var(--acc); margin: 12px 0 5px;
+}
+.plan-content h3:first-child { margin-top: 0; }
+.plan-content strong { color: var(--acc2); }
+
+.btn-use-plan {
+  margin: 0 14px 14px; padding: 10px; width: calc(100% - 28px);
+  background: var(--acc-dim); border: 1px solid rgba(200,255,0,0.2);
+  border-radius: 6px; color: var(--acc);
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+}
+.btn-use-plan:hover { background: rgba(200,255,0,0.16); }
+
+/* ════════════════════════════════════
+   LIVE MODE
+════════════════════════════════════ */
+#mode-live { display: none; flex: 1; overflow: hidden; flex-direction: row; }
+
+/* TRANSCRIPT SIDE */
+.live-left {
+  flex: 1; display: flex; flex-direction: column;
+  border-right: 1px solid var(--b1); overflow: hidden;
+}
+
+.transcript-scroll {
+  flex: 1; overflow-y: auto; padding: 12px;
+  display: flex; flex-direction: column; gap: 0;
+}
+.transcript-scroll::-webkit-scrollbar { width: 2px; }
+.transcript-scroll::-webkit-scrollbar-thumb { background: var(--b2); }
+
+.t-empty {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 100%; gap: 10px;
+  color: var(--muted); text-align: center;
+}
+.t-empty-ico { font-size: 30px; opacity: 0.2; }
+.t-empty p { font-size: 13px; line-height: 1.6; }
+
+.t-row {
+  display: grid; grid-template-columns: 40px 1fr; gap: 8px;
+  padding: 5px 0; border-bottom: 1px solid rgba(26,26,46,0.5);
+  animation: fadeUp 0.2s ease;
+}
+.t-ts { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); padding-top: 2px; text-align: right; }
+.t-txt { font-size: 14px; line-height: 1.6; color: var(--text); }
+
+/* CONTROLS */
+.live-controls {
+  padding: 10px 12px; border-top: 1px solid var(--b1);
+  display: flex; align-items: center; gap: 10px;
+  background: var(--s1); flex-shrink: 0;
+}
+
+.btn-rec {
+  display: flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border: none; border-radius: 6px; font-family: 'DM Sans', sans-serif;
+  font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.2s;
+  background: var(--acc); color: #000; white-space: nowrap; flex-shrink: 0;
+}
+.btn-rec.on { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,51,85,0.35); }
+.btn-rec svg { width: 10px; height: 10px; fill: currentColor; flex-shrink: 0; }
+
+.vol-wrap { flex: 1; display: flex; align-items: center; gap: 2px; height: 24px; }
+.vol-bar { flex: 1; background: var(--b2); border-radius: 1px; height: 3px; transition: height 0.08s ease, background 0.08s; max-height: 100%; }
+.vol-bar.on { background: var(--acc); }
+
+.chunk-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 72px; }
+.chunk-track { height: 2px; background: var(--b2); border-radius: 1px; overflow: hidden; }
+.chunk-fill { height: 100%; background: var(--acc2); border-radius: 1px; width: 0%; transition: width 0.5s linear; }
+.chunk-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); text-align: right; }
+
+.proc-ind {
+  display: none; align-items: center; gap: 5px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--acc2);
+}
+.proc-ind.on { display: flex; }
+
+/* RIGHT SIDE — 3 CARDS + NOTES */
+.live-right {
+  width: 340px; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+}
+
+/* 3 BIG PROPOSAL CARDS */
+.cards-area {
+  flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+}
+
+.prop-card {
+  flex: 1; border-radius: var(--r); border: 1px solid var(--b2);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: border-color 0.3s, box-shadow 0.3s; min-height: 0;
+  cursor: pointer; position: relative;
+}
+
+.prop-card.joke { background: var(--s2); }
+.prop-card.fact { background: var(--s2); }
+.prop-card.plan { background: var(--s2); }
+
+.prop-card.joke:hover { border-color: var(--acc); }
+.prop-card.fact:hover { border-color: var(--acc3); }
+.prop-card.plan:hover { border-color: var(--acc2); }
+
+.prop-card.fresh.joke { border-color: var(--acc); box-shadow: 0 0 20px rgba(200,255,0,0.06); }
+.prop-card.fresh.fact { border-color: var(--acc3); box-shadow: 0 0 20px rgba(0,212,255,0.06); }
+.prop-card.fresh.plan { border-color: var(--acc2); box-shadow: 0 0 20px rgba(255,107,53,0.06); }
+
+.prop-card-hd {
+  padding: 8px 12px; border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+
+.prop-card-type {
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 6px;
+}
+.prop-card.joke .prop-card-type { color: var(--acc); }
+.prop-card.fact .prop-card-type { color: var(--acc3); }
+.prop-card.plan .prop-card-type { color: var(--acc2); }
+
+.prop-card-refresh {
+  background: none; border: none; color: var(--muted); font-size: 12px;
+  cursor: pointer; transition: color 0.15s; padding: 2px 4px; line-height: 1;
+}
+.prop-card.joke .prop-card-refresh:hover { color: var(--acc); }
+.prop-card.fact .prop-card-refresh:hover { color: var(--acc3); }
+.prop-card.plan .prop-card-refresh:hover { color: var(--acc2); }
+
+.prop-card-body {
+  flex: 1; padding: 10px 12px; overflow-y: auto; display: flex; align-items: flex-start;
+}
+.prop-card-body::-webkit-scrollbar { width: 2px; }
+.prop-card-body::-webkit-scrollbar-thumb { background: var(--b2); }
+
+.prop-card-text {
+  font-size: 13px; line-height: 1.55; color: var(--text);
+  animation: fadeUp 0.3s ease;
+}
+
+.prop-card-text.loading { color: var(--muted); font-style: italic; font-size: 12px; }
+
+.prop-card-footer {
+  padding: 6px 12px; border-top: 1px solid var(--b1);
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  color: var(--muted); flex-shrink: 0; display: flex; justify-content: space-between;
+}
+
+/* NOTES / CORRECTIONS PANEL */
+.notes-panel {
+  border-top: 1px solid var(--b1); flex-shrink: 0;
+  display: flex; flex-direction: column; max-height: 220px;
+}
+
+.notes-hd {
+  padding: 8px 12px; border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+
+.notes-hd-title {
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+}
+
+.notes-hd-count {
+  font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted2);
+}
+
+.notes-list {
+  flex: 1; overflow-y: auto; padding: 6px 10px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.notes-list::-webkit-scrollbar { width: 2px; }
+.notes-list::-webkit-scrollbar-thumb { background: var(--b2); }
+
+.note-item {
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 6px 8px; border-radius: 5px; animation: fadeUp 0.2s ease;
+}
+
+.note-item.rule { background: rgba(200,255,0,0.06); border: 1px solid rgba(200,255,0,0.12); }
+.note-item.correction { background: rgba(255,107,53,0.06); border: 1px solid rgba(255,107,53,0.12); }
+.note-item.general { background: var(--s2); border: 1px solid var(--b2); }
+
+.note-tag {
+  font-family: 'IBM Plex Mono', monospace; font-size: 8px;
+  letter-spacing: 1px; text-transform: uppercase; flex-shrink: 0; padding-top: 1px;
+}
+.note-item.rule .note-tag { color: var(--acc); }
+.note-item.correction .note-tag { color: var(--acc2); }
+.note-item.general .note-tag { color: var(--muted); }
+
+.note-text { font-size: 11px; color: var(--text); line-height: 1.4; flex: 1; }
+
+.note-del {
+  background: none; border: none; color: var(--muted2); font-size: 12px;
+  cursor: pointer; transition: color 0.15s; flex-shrink: 0; line-height: 1; padding: 0 2px;
+}
+.note-del:hover { color: var(--red); }
+
+.notes-input-row {
+  padding: 8px 10px; display: flex; gap: 6px; border-top: 1px solid var(--b1); flex-shrink: 0;
+}
+
+.notes-input {
+  flex: 1; background: var(--bg); border: 1px solid var(--b2); border-radius: 5px;
+  padding: 7px 10px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 12px; outline: none; transition: border-color 0.15s;
+}
+.notes-input:focus { border-color: var(--acc); }
+.notes-input::placeholder { color: var(--muted2); }
+
+.note-type-sel {
+  background: var(--bg); border: 1px solid var(--b2); border-radius: 5px;
+  padding: 7px 8px; color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; outline: none; cursor: pointer; letter-spacing: 1px;
+}
+
+.btn-add-note {
+  padding: 7px 12px; background: var(--acc-dim); border: 1px solid rgba(200,255,0,0.2);
+  border-radius: 5px; color: var(--acc); font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 1px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.btn-add-note:hover { background: rgba(200,255,0,0.15); }
+
+/* ════════════════════════════════════
+   SHARED
+════════════════════════════════════ */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+.dots span { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; margin: 0 1px; animation: dotB 1.2s infinite ease-in-out; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotB { 0%,100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+
+.err-toast {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(70px);
+  background: var(--red-dim); border: 1px solid rgba(255,51,85,0.4); color: var(--red);
+  padding: 9px 18px; border-radius: 7px; font-size: 12px;
+  font-family: 'IBM Plex Mono', monospace; z-index: 10000;
+  transition: transform 0.3s ease; max-width: 90vw; text-align: center;
+}
+.err-toast.show { transform: translateX(-50%) translateY(0); }
+
+.ok-toast {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(70px);
+  background: var(--acc-dim); border: 1px solid rgba(200,255,0,0.4); color: var(--acc);
+  padding: 9px 18px; border-radius: 7px; font-size: 12px;
+  font-family: 'IBM Plex Mono', monospace; z-index: 10000;
+  transition: transform 0.3s ease; max-width: 90vw; text-align: center;
+}
+.ok-toast.show { transform: translateX(-50%) translateY(0); }
+
+.col-hd {
+  padding: 9px 12px; border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  background: var(--s1);
+}
+.col-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--b2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════ SETUP ═══════ -->
+<div id="setup">
+  <div class="setup-inner">
+    <div class="setup-logo">NEOTALK</div>
+    <div class="setup-sub">Conversation AI Coach · by StreamMind</div>
+
+    <div class="setup-block">
+      <div class="setup-block-hd">🔑 Klucze API</div>
+      <div class="setup-block-body">
+        <div class="f">
+          <label>OpenAI API Key (Whisper)</label>
+          <input type="password" id="cfg-openai" placeholder="sk-..." autocomplete="off"/>
+          <div class="hint"><a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com →</a></div>
+        </div>
+        <div class="f">
+          <label>Anthropic API Key (Claude)</label>
+          <input type="password" id="cfg-anthropic" placeholder="sk-ant-..." autocomplete="off"/>
+          <div class="hint"><a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com →</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-block">
+      <div class="setup-block-hd">🥔 Twoja Persona</div>
+      <div class="setup-block-body">
+        <div class="f">
+          <label>Nick</label>
+          <input type="text" id="cfg-name" placeholder="np. PYRA"/>
+        </div>
+        <div class="f">
+          <label>Opis persony</label>
+          <textarea id="cfg-persona" placeholder="np. Spokojny ziemniak, suchy humor, mówię mało ale każde słowo ma wagę..."></textarea>
+        </div>
+        <div class="f">
+          <label>Język</label>
+          <input type="text" id="cfg-lang" value="pl" style="width:60px"/>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-launch" onclick="launch()">URUCHOM NEOTALK →</button>
+  </div>
+</div>
+
+<!-- ═══════ APP ═══════ -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">NEOTALK</div>
+    <div class="topbar-mode">
+      <button class="mode-btn active" id="btn-mode-pre" onclick="setMode('pre')">PRE-STREAM</button>
+      <button class="mode-btn" id="btn-mode-live" onclick="setMode('live')">LIVE</button>
+    </div>
+    <div class="topbar-right">
+      <div class="proc-ind" id="proc-ind"><div class="dots"><span></span><span></span><span></span></div>&nbsp;AI</div>
+      <div class="timer-display" id="timer-disp">00:00:00</div>
+      <div class="live-chip" id="live-chip"><div class="live-chip-dot"></div>OFFLINE</div>
+      <button class="btn-ico" onclick="goSetup()" title="Ustawienia">⚙</button>
+    </div>
+  </div>
+
+  <!-- PRE-STREAM MODE -->
+  <div id="mode-pre" style="display:flex">
+
+    <div class="pre-header">
+      <div class="pre-title">Plan Streamu</div>
+      <button class="btn-gen" id="btn-gen-plan" onclick="generatePlan()">
+        <span>✦</span> GENERUJ PLAN
+      </button>
+    </div>
+
+    <div class="pre-fields">
+      <div class="pre-field">
+        <div class="pre-field-label">Temat / Gra</div>
+        <input type="text" id="pre-topic" placeholder="np. Arc Raiders, CS2, Just Chatting..."/>
+      </div>
+      <div class="pre-field">
+        <div class="pre-field-label">Długość streamu</div>
+        <input type="text" id="pre-dur" placeholder="np. 3 godziny"/>
+      </div>
+      <div class="pre-field">
+        <div class="pre-field-label">Nastrój / energia</div>
+        <input type="text" id="pre-mood" placeholder="np. hype, spokojny, competitive..."/>
+      </div>
+      <div class="pre-field">
+        <div class="pre-field-label">Gość / event</div>
+        <input type="text" id="pre-guest" placeholder="np. gram z kolegą, giveaway..."/>
+      </div>
+      <div class="pre-field full">
+        <div class="pre-field-label">Dodatkowe uwagi / zasady dla AI</div>
+        <textarea id="pre-notes" placeholder="np. unikaj polityki, więcej interakcji z czatem, styl PYRA — spokojny i suchy..."></textarea>
+      </div>
+    </div>
+
+    <div class="plan-output" id="plan-output">
+      <div class="plan-output-hd">
+        <div class="plan-output-title">Wygenerowany Plan</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="plan-generating" id="plan-generating">
+            <div class="dots"><span></span><span></span><span></span></div>GENERUJĘ...
+          </div>
+          <button class="btn-ico" onclick="copyPlan()" title="Kopiuj">⎘</button>
+        </div>
+      </div>
+      <div class="plan-content empty" id="plan-content">
+        Wypełnij parametry i kliknij GENERUJ PLAN. AI stworzy scenariusz rozmowy dopasowany do Twojej persony.
+      </div>
+      <button class="btn-use-plan" id="btn-use-plan" style="display:none" onclick="goLiveWithPlan()">
+        ▶ ZACZNIJ STREAM Z TYM PLANEM
+      </button>
+    </div>
+
+  </div><!-- end mode-pre -->
+
+  <!-- LIVE MODE -->
+  <div id="mode-live">
+
+    <!-- LEFT: TRANSCRIPT -->
+    <div class="live-left">
+      <div class="col-hd">
+        <div class="col-lbl">Transkrypt rozmowy</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted)" id="word-lbl">0 słów</span>
+          <button class="btn-ico" onclick="clearTranscript()" title="Wyczyść">🗑</button>
+        </div>
+      </div>
+      <div class="transcript-scroll" id="transcript-scroll">
+        <div class="t-empty" id="t-empty">
+          <div class="t-empty-ico">🎙️</div>
+          <p>Naciśnij <strong>NAGRAJ</strong> i zacznij mówić.<br>NeoTalk słucha i podpowiada w czasie rzeczywistym.</p>
+        </div>
+      </div>
+      <div class="live-controls">
+        <button class="btn-rec" id="btn-rec" onclick="toggleRec()">
+          <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>NAGRAJ
+        </button>
+        <div class="vol-wrap" id="vol-wrap"></div>
+        <div class="chunk-wrap">
+          <div class="chunk-track"><div class="chunk-fill" id="chunk-fill"></div></div>
+          <div class="chunk-lbl" id="chunk-lbl">— / —</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: 3 CARDS + NOTES -->
+    <div class="live-right">
+
+      <div class="col-hd">
+        <div class="col-lbl">Propozycje AI</div>
+        <button class="btn-ico" onclick="refreshAll()" title="Odśwież wszystkie">↻</button>
+      </div>
+
+      <div class="cards-area">
+
+        <!-- CARD 1: ŻART -->
+        <div class="prop-card joke" id="card-joke" onclick="markUsed('joke')">
+          <div class="prop-card-hd">
+            <div class="prop-card-type">😂 ŻART</div>
+            <button class="prop-card-refresh" onclick="event.stopPropagation();refreshCard('joke')" title="Nowy żart">↻</button>
+          </div>
+          <div class="prop-card-body">
+            <div class="prop-card-text loading" id="card-joke-text">
+              Zacznij nagrywać — AI wygeneruje żart pasujący do rozmowy.
+            </div>
+          </div>
+          <div class="prop-card-footer">
+            <span id="card-joke-ctx">Kliknij kartę gdy użyjesz</span>
+            <span id="card-joke-time">—</span>
+          </div>
+        </div>
+
+        <!-- CARD 2: CIEKAWOSTKA -->
+        <div class="prop-card fact" id="card-fact" onclick="markUsed('fact')">
+          <div class="prop-card-hd">
+            <div class="prop-card-type">🤔 CIEKAWOSTKA</div>
+            <button class="prop-card-refresh" onclick="event.stopPropagation();refreshCard('fact')" title="Nowa ciekawostka">↻</button>
+          </div>
+          <div class="prop-card-body">
+            <div class="prop-card-text loading" id="card-fact-text">
+              Zacznij nagrywać — AI dobierze ciekawostkę do tematu rozmowy.
+            </div>
+          </div>
+          <div class="prop-card-footer">
+            <span id="card-fact-ctx">Kliknij kartę gdy użyjesz</span>
+            <span id="card-fact-time">—</span>
+          </div>
+        </div>
+
+        <!-- CARD 3: PLAN -->
+        <div class="prop-card plan" id="card-plan" onclick="markUsed('plan')">
+          <div class="prop-card-hd">
+            <div class="prop-card-type">📋 NASTĘPNY RUCH</div>
+            <button class="prop-card-refresh" onclick="event.stopPropagation();refreshCard('plan')" title="Nowy ruch">↻</button>
+          </div>
+          <div class="prop-card-body">
+            <div class="prop-card-text loading" id="card-plan-text">
+              Zacznij nagrywać — AI podpowie co zrobić dalej.
+            </div>
+          </div>
+          <div class="prop-card-footer">
+            <span id="card-plan-ctx">Kliknij kartę gdy użyjesz</span>
+            <span id="card-plan-time">—</span>
+          </div>
+        </div>
+
+      </div><!-- end cards-area -->
+
+      <!-- NOTES PANEL -->
+      <div class="notes-panel">
+        <div class="notes-hd">
+          <div class="notes-hd-title">Notatki & Korekty</div>
+          <div class="notes-hd-count" id="notes-count">0 notatek</div>
+        </div>
+        <div class="notes-list" id="notes-list"></div>
+        <div class="notes-input-row">
+          <select class="note-type-sel" id="note-type">
+            <option value="rule">📌 ZASADA</option>
+            <option value="correction">⚡ KOREKTA</option>
+            <option value="general">📝 NOTATKA</option>
+          </select>
+          <input type="text" class="notes-input" id="note-input"
+            placeholder="np. nie mów o polityce / więcej sarkazmu..."
+            onkeydown="if(event.key==='Enter')addNote()"/>
+          <button class="btn-add-note" onclick="addNote()">+ DODAJ</button>
+        </div>
+      </div>
+
+    </div><!-- end live-right -->
+  </div><!-- end mode-live -->
+
+</div><!-- end app -->
+
+<div class="err-toast" id="err-toast"></div>
+<div class="ok-toast" id="ok-toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+const S = {
+  openaiKey: '', anthropicKey: '', name: '', persona: '', lang: 'pl',
+
+  // recording
+  isRec: false, mediaRecorder: null, audioChunks: [],
+  audioStream: null, analyser: null, animFrame: null,
+  chunkDur: 8000, chunkElapsed: 0, chunkTimer: null, chunkCount: 0,
+
+  // transcript
+  transcript: [], wordCount: 0, totalSecs: 0,
+
+  // timer
+  timerRunning: false, timerSecs: 0, timerInt: null,
+
+  // cards
+  cards: {
+    joke: { text: '', time: '', thinking: false, usedCount: 0 },
+    fact: { text: '', time: '', thinking: false, usedCount: 0 },
+    plan: { text: '', time: '', thinking: false, usedCount: 0 }
+  },
+  lastRefresh: 0,
+  REFRESH_EVERY: 3, // auto-refresh every N chunks
+
+  // notes
+  notes: [],
+
+  // plan from pre-stream
+  streamPlan: '',
+
+  // current mode
+  mode: 'pre',
+
+  VOL_BARS: 20
+};
+
+// ═══════════════════════════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════════════════════════
+function launch() {
+  const ok = document.getElementById('cfg-openai').value.trim();
+  const ak = document.getElementById('cfg-anthropic').value.trim();
+  const nm = document.getElementById('cfg-name').value.trim();
+  const pe = document.getElementById('cfg-persona').value.trim();
+  const lg = document.getElementById('cfg-lang').value.trim() || 'pl';
+
+  if (!ok.startsWith('sk-')) { showErr('Podaj prawidłowy klucz OpenAI (sk-...)'); return; }
+
+  S.openaiKey = ok; S.anthropicKey = ak;
+  S.name = nm; S.persona = pe; S.lang = lg;
+
+  // load saved notes for this persona
+  loadNotes();
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  buildVolBars();
+  startTimer();
+  setMode('pre');
+}
+
+function goSetup() {
+  if (S.isRec) stopRec();
+  document.getElementById('setup').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MODE
+// ═══════════════════════════════════════════════════════════
+function setMode(m) {
+  S.mode = m;
+  document.getElementById('mode-pre').style.display = m === 'pre' ? 'flex' : 'none';
+  document.getElementById('mode-live').style.display = m === 'live' ? 'flex' : 'none';
+  document.getElementById('btn-mode-pre').classList.toggle('active', m === 'pre');
+  document.getElementById('btn-mode-live').classList.toggle('active', m === 'live');
+}
+
+function goLiveWithPlan() {
+  setMode('live');
+  showOk('Plan załadowany — AI uwzględni go w podpowiedziach');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════════════════
+function startTimer() {
+  S.timerInt = setInterval(() => {
+    if (!S.timerRunning) return;
+    S.timerSecs++;
+    const h = String(Math.floor(S.timerSecs/3600)).padStart(2,'0');
+    const m = String(Math.floor((S.timerSecs%3600)/60)).padStart(2,'0');
+    const s = String(S.timerSecs%60).padStart(2,'0');
+    const el = document.getElementById('timer-disp');
+    el.textContent = `${h}:${m}:${s}`;
+    el.classList.toggle('on', S.isRec);
+  }, 1000);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PRE-STREAM PLAN GENERATOR
+// ═══════════════════════════════════════════════════════════
+async function generatePlan() {
+  if (!S.anthropicKey?.startsWith('sk-ant-')) { showErr('Brak klucza Anthropic (sk-ant-...)'); return; }
+
+  const topic = document.getElementById('pre-topic').value.trim();
+  const dur   = document.getElementById('pre-dur').value.trim();
+  const mood  = document.getElementById('pre-mood').value.trim();
+  const guest = document.getElementById('pre-guest').value.trim();
+  const notes = document.getElementById('pre-notes').value.trim();
+
+  document.getElementById('btn-gen-plan').disabled = true;
+  document.getElementById('plan-generating').classList.add('on');
+  document.getElementById('plan-content').textContent = '';
+  document.getElementById('plan-content').classList.remove('empty');
+  document.getElementById('btn-use-plan').style.display = 'none';
+
+  const sys = buildSystemPrompt() + `
+Tworzysz PLAN ROZMOWY na stream. Pisz po polsku.
+Format: sekcje z nagłówkami (### Sekcja), konkretne zdania do powiedzenia, tematy na rozmowę z czatem.
+Bądź konkretny — nie ogólniki, tylko gotowe zdania.`;
+
+  const user = `Stwórz plan rozmowy na stream:
+${topic ? `Temat/Gra: ${topic}` : ''}
+${dur ? `Długość: ${dur}` : ''}
+${mood ? `Nastrój: ${mood}` : ''}
+${guest ? `Gość/Event: ${guest}` : ''}
+${notes ? `Uwagi: ${notes}` : ''}
+
+Zawrzyj: mocne intro, tematy do rozmowy z czatem, momenty żartów, zakończenie.`;
+
+  try {
+    const raw = await callClaude(sys, user, 1200);
+    S.streamPlan = raw;
+
+    // Render with basic markdown
+    const html = raw
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .split('\n').map(l => l.trim() ? `<p>${l}</p>` : '<br>').join('');
+
+    document.getElementById('plan-content').innerHTML = html;
+    document.getElementById('btn-use-plan').style.display = 'block';
+    showOk('Plan wygenerowany!');
+  } catch(e) {
+    showErr('Błąd: ' + e.message);
+  } finally {
+    document.getElementById('btn-gen-plan').disabled = false;
+    document.getElementById('plan-generating').classList.remove('on');
+  }
+}
+
+function copyPlan() {
+  const text = document.getElementById('plan-content').innerText;
+  if (!text || text.includes('Wypełnij parametry')) { showErr('Brak planu'); return; }
+  navigator.clipboard.writeText(text).then(() => showOk('Skopiowano!')).catch(() => showErr('Błąd kopiowania'));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RECORDING
+// ═══════════════════════════════════════════════════════════
+async function toggleRec() { S.isRec ? stopRec() : await startRec(); }
+
+async function startRec() {
+  try {
+    S.audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch(e) { showErr('Brak mikrofonu: ' + e.message); return; }
+
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = ctx.createMediaStreamSource(S.audioStream);
+  S.analyser = ctx.createAnalyser(); S.analyser.fftSize = 256;
+  src.connect(S.analyser);
+  const arr = new Uint8Array(S.analyser.frequencyBinCount);
+  (function draw() {
+    S.animFrame = requestAnimationFrame(draw);
+    S.analyser.getByteFrequencyData(arr);
+    setVol(arr.reduce((a,b)=>a+b,0)/arr.length/128);
+  })();
+
+  S.mediaRecorder = new MediaRecorder(S.audioStream, { mimeType: getBestMime() });
+  S.audioChunks = [];
+  S.mediaRecorder.ondataavailable = e => { if (e.data.size > 0) S.audioChunks.push(e.data); };
+  S.mediaRecorder.onstop = async () => {
+    if (!S.audioChunks.length) return;
+    const blob = new Blob(S.audioChunks, { type: S.mediaRecorder.mimeType });
+    S.audioChunks = [];
+    await whisper(blob);
+  };
+
+  S.chunkElapsed = 0;
+  S.mediaRecorder.start();
+  S.chunkTimer = setInterval(() => {
+    S.chunkElapsed += 500;
+    const pct = Math.min(S.chunkElapsed / S.chunkDur * 100, 100);
+    document.getElementById('chunk-fill').style.width = pct + '%';
+    document.getElementById('chunk-lbl').textContent = `${(S.chunkElapsed/1000).toFixed(1)}s / ${S.chunkDur/1000}s`;
+    if (S.chunkElapsed >= S.chunkDur) {
+      S.mediaRecorder.stop();
+      S.chunkElapsed = 0;
+      S.totalSecs += S.chunkDur / 1000;
+      if (S.isRec) setTimeout(() => { if (S.isRec) { S.audioChunks=[]; S.mediaRecorder.start(); } }, 100);
+    }
+  }, 500);
+
+  S.isRec = true;
+  S.timerRunning = true;
+  updateRecBtn();
+  setLiveChip(true);
+}
+
+function stopRec() {
+  S.isRec = false;
+  S.timerRunning = false;
+  clearInterval(S.chunkTimer);
+  S.chunkElapsed = 0;
+  document.getElementById('chunk-fill').style.width = '0%';
+  document.getElementById('chunk-lbl').textContent = '— / —';
+  if (S.mediaRecorder?.state !== 'inactive') S.mediaRecorder.stop();
+  S.audioStream?.getTracks().forEach(t => t.stop());
+  S.audioStream = null;
+  if (S.animFrame) { cancelAnimationFrame(S.animFrame); S.animFrame = null; }
+  resetVol();
+  updateRecBtn();
+  setLiveChip(false);
+}
+
+function updateRecBtn() {
+  const b = document.getElementById('btn-rec');
+  if (S.isRec) {
+    b.classList.add('on');
+    b.innerHTML = `<svg viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" rx="1"/></svg>STOP`;
+  } else {
+    b.classList.remove('on');
+    b.innerHTML = `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>NAGRAJ`;
+  }
+}
+
+function setLiveChip(on) {
+  const c = document.getElementById('live-chip');
+  c.className = 'live-chip' + (on ? ' on' : '');
+  c.innerHTML = `<div class="live-chip-dot"></div>${on ? 'LIVE' : 'OFFLINE'}`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WHISPER
+// ═══════════════════════════════════════════════════════════
+async function whisper(blob) {
+  if (blob.size < 800) return;
+  document.getElementById('proc-ind').classList.add('on');
+
+  const fd = new FormData();
+  fd.append('file', blob, 'audio.webm');
+  fd.append('model', 'whisper-1');
+  fd.append('language', S.lang);
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${S.openaiKey}` },
+      body: fd
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json();
+    const text = data.text?.trim();
+    if (text) {
+      S.chunkCount++;
+      addTranscriptRow(text);
+
+      // auto-refresh cards every N chunks
+      if (S.chunkCount - S.lastRefresh >= S.REFRESH_EVERY) {
+        S.lastRefresh = S.chunkCount;
+        refreshAll();
+      }
+    }
+  } catch(e) {
+    showErr('Whisper: ' + e.message);
+  } finally {
+    document.getElementById('proc-ind').classList.remove('on');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TRANSCRIPT
+// ═══════════════════════════════════════════════════════════
+function addTranscriptRow(text) {
+  document.getElementById('t-empty')?.remove();
+  S.transcript.push({ text, time: now() });
+  S.wordCount += text.split(/\s+/).filter(Boolean).length;
+
+  const scroll = document.getElementById('transcript-scroll');
+  const el = document.createElement('div');
+  el.className = 't-row';
+  el.innerHTML = `<div class="t-ts">${now()}</div><div class="t-txt">${esc(text)}</div>`;
+  scroll.appendChild(el);
+  scroll.scrollTop = scroll.scrollHeight;
+
+  document.getElementById('word-lbl').textContent = S.wordCount + ' słów';
+
+  // keep max 100 entries
+  while (scroll.children.length > 100) scroll.removeChild(scroll.firstChild);
+  S.transcript = S.transcript.slice(-100);
+}
+
+function clearTranscript() {
+  if (!confirm('Wyczyścić transkrypt?')) return;
+  S.transcript = []; S.wordCount = 0; S.chunkCount = 0; S.totalSecs = 0; S.lastRefresh = 0;
+  document.getElementById('transcript-scroll').innerHTML =
+    `<div class="t-empty" id="t-empty"><div class="t-empty-ico">🎙️</div><p>Naciśnij <strong>NAGRAJ</strong> i zacznij mówić.<br>NeoTalk słucha i podpowiada w czasie rzeczywistym.</p></div>`;
+  document.getElementById('word-lbl').textContent = '0 słów';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  3 CARDS — AI PROPOSALS
+// ═══════════════════════════════════════════════════════════
+async function refreshAll() {
+  await Promise.all(['joke', 'fact', 'plan'].map(t => refreshCard(t)));
+}
+
+async function refreshCard(type) {
+  if (!S.anthropicKey?.startsWith('sk-ant-')) return;
+  if (S.cards[type].thinking) return;
+
+  S.cards[type].thinking = true;
+  const textEl = document.getElementById(`card-${type}-text`);
+  const timeEl = document.getElementById(`card-${type}-time`);
+  const card = document.getElementById(`card-${type}`);
+
+  textEl.className = 'prop-card-text loading';
+  textEl.textContent = 'AI generuje...';
+  card.classList.remove('fresh');
+
+  const recent = S.transcript.slice(-10).map(e=>e.text).join(' ');
+  if (!recent && !S.streamPlan) {
+    textEl.className = 'prop-card-text loading';
+    textEl.textContent = type === 'joke' ? 'Zacznij mówić — AI wygeneruje żart.'
+      : type === 'fact' ? 'Zacznij mówić — AI dobierze ciekawostkę.'
+      : 'Zacznij mówić — AI podpowie następny ruch.';
+    S.cards[type].thinking = false;
+    return;
+  }
+
+  const notesCtx = buildNotesContext();
+  const planCtx = S.streamPlan ? `\nPLAN STREAMU:\n${S.streamPlan.substring(0,600)}` : '';
+
+  const prompts = {
+    joke: `Podaj JEDEN gotowy żart lub zabawny komentarz który streamer może teraz powiedzieć.
+Musi pasować do tego co właśnie mówił. Maks 2 zdania. Styl: ${S.persona || 'suchy humor, spokój'}.
+${notesCtx}
+Odpowiedz TYLKO żartem, bez wyjaśnień.`,
+
+    fact: `Podaj JEDNĄ ciekawostkę lub interesujący fakt pasujący do tematu rozmowy.
+Coś co zaskoczy i zaangażuje czat. Maks 2 zdania. Wpleć naturalnie w styl streamera.
+${notesCtx}
+Odpowiedz TYLKO ciekawostką, bez wyjaśnień.`,
+
+    plan: `Podaj JEDEN konkretny następny ruch dla streamera — co powinien zrobić lub powiedzieć teraz.
+Może to być: pytanie do czatu, zmiana tematu, akcja w grze, komentarz. Maks 2 zdania.
+${notesCtx}
+Odpowiedz TYLKO podpowiedzią, bez wyjaśnień.`
+  };
+
+  const sys = buildSystemPrompt() + `\nPiszesz po polsku. Bądź bardzo konkretny i krótki.${planCtx}`;
+  const user = prompts[type] + `\n\nOstatnie słowa streamera:\n"${recent}"`;
+
+  try {
+    const result = await callClaude(sys, user, 150);
+    S.cards[type].text = result;
+    S.cards[type].time = now();
+    textEl.className = 'prop-card-text';
+    textEl.textContent = result;
+    timeEl.textContent = now();
+    card.classList.add('fresh');
+  } catch(e) {
+    textEl.className = 'prop-card-text loading';
+    textEl.textContent = 'Błąd — spróbuj ponownie';
+  } finally {
+    S.cards[type].thinking = false;
+  }
+}
+
+function markUsed(type) {
+  S.cards[type].usedCount++;
+  const card = document.getElementById(`card-${type}`);
+  const ctx = document.getElementById(`card-${type}-ctx`);
+  card.classList.remove('fresh');
+  ctx.textContent = `Użyto ${S.cards[type].usedCount}× — odśwież ↻`;
+  // auto-refresh after use
+  setTimeout(() => refreshCard(type), 800);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NOTES & CORRECTIONS
+// ═══════════════════════════════════════════════════════════
+function addNote() {
+  const input = document.getElementById('note-input');
+  const type = document.getElementById('note-type').value;
+  const text = input.value.trim();
+  if (!text) return;
+
+  const note = { id: Date.now(), type, text, time: now() };
+  S.notes.unshift(note);
+  saveNotes();
+  renderNotes();
+  input.value = '';
+  showOk('Notatka zapisana — AI uwzględni ją w kolejnych propozycjach');
+
+  // refresh cards with new context
+  if (S.isRec || S.transcript.length > 0) {
+    setTimeout(() => refreshAll(), 300);
+  }
+}
+
+function removeNote(id) {
+  S.notes = S.notes.filter(n => n.id !== id);
+  saveNotes();
+  renderNotes();
+}
+
+function renderNotes() {
+  const list = document.getElementById('notes-list');
+  const count = document.getElementById('notes-count');
+  count.textContent = S.notes.length + ' notatek';
+
+  if (!S.notes.length) {
+    list.innerHTML = `<div style="font-size:11px;color:var(--muted2);padding:8px 0;text-align:center">Brak notatek — dodaj zasady dla AI</div>`;
+    return;
+  }
+
+  const icons = { rule: '📌', correction: '⚡', general: '📝' };
+  list.innerHTML = S.notes.map(n => `
+    <div class="note-item ${n.type}">
+      <div class="note-tag">${icons[n.type]||'📝'}</div>
+      <div class="note-text">${esc(n.text)}</div>
+      <button class="note-del" onclick="removeNote(${n.id})">×</button>
+    </div>
+  `).join('');
+}
+
+function buildNotesContext() {
+  if (!S.notes.length) return '';
+  const rules = S.notes.filter(n=>n.type==='rule').map(n=>n.text);
+  const corrections = S.notes.filter(n=>n.type==='correction').map(n=>n.text);
+  const general = S.notes.filter(n=>n.type==='general').map(n=>n.text);
+  let ctx = '\nZASADY I KOREKTY OD STREAMERA (WAŻNE — respektuj je bezwzględnie):\n';
+  if (rules.length) ctx += `Zasady: ${rules.join(' | ')}\n`;
+  if (corrections.length) ctx += `Korekty: ${corrections.join(' | ')}\n`;
+  if (general.length) ctx += `Notatki: ${general.join(' | ')}\n`;
+  return ctx;
+}
+
+function saveNotes() {
+  try { localStorage.setItem(`neotalk_notes_${S.name}`, JSON.stringify(S.notes)); } catch(e) {}
+}
+
+function loadNotes() {
+  try {
+    const saved = localStorage.getItem(`neotalk_notes_${S.name}`);
+    if (saved) { S.notes = JSON.parse(saved); renderNotes(); }
+    else renderNotes();
+  } catch(e) { renderNotes(); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SYSTEM PROMPT BUILDER
+// ═══════════════════════════════════════════════════════════
+function buildSystemPrompt() {
+  return `Jesteś AI Coachem dla streamera "${S.name || 'Streamer'}".
+${S.persona ? `Persona streamera: ${S.persona}` : ''}
+Twoja rola: pomagasz streamerowi w czasie rzeczywistym — żarty, ciekawostki i ruchy muszą być DOKŁADNIE dopasowane do jego stylu i aktualnej rozmowy.
+Zawsze uwzględniaj zasady i korekty od streamera — mają pierwszeństwo nad wszystkim.`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CLAUDE API
+// ═══════════════════════════════════════════════════════════
+async function callClaude(system, user, maxTokens = 200) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': S.anthropicKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens,
+      system,
+      messages: [{ role: 'user', content: user }]
+    })
+  });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+  const data = await res.json();
+  return data.content?.[0]?.text?.trim() || '';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  VOLUME BARS
+// ═══════════════════════════════════════════════════════════
+function buildVolBars() {
+  const w = document.getElementById('vol-wrap');
+  w.innerHTML = '';
+  for (let i = 0; i < S.VOL_BARS; i++) {
+    const b = document.createElement('div');
+    b.className = 'vol-bar'; b.id = `vb${i}`; w.appendChild(b);
+  }
+}
+
+function setVol(level) {
+  const n = Math.round(level * S.VOL_BARS);
+  for (let i = 0; i < S.VOL_BARS; i++) {
+    const el = document.getElementById(`vb${i}`);
+    if (!el) continue;
+    if (i < n) { el.classList.add('on'); el.style.height = (3 + Math.random()*16) + 'px'; }
+    else { el.classList.remove('on'); el.style.height = '3px'; }
+  }
+}
+
+function resetVol() {
+  for (let i = 0; i < S.VOL_BARS; i++) {
+    const el = document.getElementById(`vb${i}`);
+    if (el) { el.classList.remove('on'); el.style.height = '3px'; }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════
+function getBestMime() {
+  for (const t of ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'])
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+
+function now() {
+  return new Date().toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+function esc(t) {
+  return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showErr(msg) {
+  const t = document.getElementById('err-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function showOk(msg) {
+  const t = document.getElementById('ok-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

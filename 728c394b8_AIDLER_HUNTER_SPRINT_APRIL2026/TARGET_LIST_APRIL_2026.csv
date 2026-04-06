@@ -1,0 +1,51 @@
+Nazwa;Branża;Telefon;Strona;Produkt AiDLER;Dlaczego potrzebuje;Priorytet
+Elektro Muttersbach GmbH & Co. KG;Elektriker;+49 461 (Website);muttersbach.de;HandwerkPro + AngebotGPT;Duży zakład elektryczny 70+ lat na rynku — brak cyfrowego zarządzania zleceniami i ofertami;A
+Elektro Josten Husby;Elektriker;(Website);elektro-josten.de;HandwerkPro + SprachAgent;Zakład rodzinny od 1923 — 4. generacja, telefon głównym kanałem zleceń;A
+Die Flensburger Elektriker;Elektriker;+49 461 79773305;gelbeseiten.de;HandwerkPro + AngebotGPT;Lokalni elektrycy bez strony — idealni na szybką digitalizację;B
+Elektro-Partner Zaedow;Elektriker;(Website);ep-zaedow.de;HandwerkPro + BewertungsKI;Aktywni w nowych technologiach (PV, e-mobilność) — potrzebują opinii Google i zarządzania zleceniami;A
+Jürgensen Elektrotechnik;Elektriker;+49 4622 1067;juergensen-elektro.de;HandwerkPro + AngebotGPT;Meisterbetrieb od 1991 — ręczne wyceny to strata czasu;B
+Simon Elektrotechnik GmbH;Elektriker;+49 4621 93950;simon-elektrotechnik.de;HandwerkPro + SprachAgent;Firma z Schleswig z działem obsługi — telefon zajęty w godzinach szczytu;B
+Wilhelm Jensen GmbH & Co KG;Heizung/Sanitär;+49 461 43010750;wilhelm-jensen.de;HandwerkPro + AngebotGPT;SHK z Flensburga — bez widocznych narzędzi ofertowych online;A
+Klaus Buchholz Sanitär- und Heizungstechnik;Heizung/Sanitär;(Website);buchholz-shk.de;HandwerkPro + BewertungsKI;Lokalny SHK Schleswig/Flensburg — mało opinii Google przy dobrej robocie;A
+Guido Teichert Heizung Sanitär;Heizung/Sanitär;(Website);wasserwaermeluft.de;HandwerkPro + AngebotGPT;Specjalista od łazienek — wyceny manualne = strata klientów;B
+SHK-Nord GmbH;Heizung/Sanitär;+49 151 45588587;shk-nord-gmbh.de;HandwerkPro + SprachAgent;Obszar: Schleswig/Flensburg/Husum — potrzebują agenta telefonicznego na połączenia wieloregionalne;A
+Heiwe GmbH (Haselund);Heizung/Sanitär;+49 4843 2040080;heiwe.de;HandwerkPro + AngebotGPT;Partner dla Flensburga i okolic — potencjał na cyfryzację ofert;B
+Franz Nissen & Sohn GmbH Malerei;Maler/Lackierer;(gelbeseiten.de);gelbeseiten.de;HandwerkPro + BewertungsKI;Rodzinna maleria — bez aktywnego zarządzania opiniami;A
+Hinrichsen Maler GmbH;Maler/Lackierer;(gelbeseiten.de);gelbeseiten.de;HandwerkPro + AngebotGPT;Lokalna malarnia Flensburg — ręczne wyceny;B
+Die Flensburger Maler;Maler/Lackierer;(Website);die-flensburger-maler.de;HandwerkPro + BewertungsKI;Aktywni w Harrislee/Flensburg — idealni na BewertungsKI i HandwerkPro;A
+Jens-Peter Jansen Malerei;Maler/Lackierer;(gelbeseiten.de);gelbeseiten.de;AngebotGPT + HandwerkPro;Pojedynczy mistrz — czas na wyceny to problem nr 1;A
+Heinrich Schmid Flensburg/Handewitt;Maler/Lackierer;(Website);heinrich-schmid.com;HandwerkPro + BewertungsKI;Duży operator regionalny — opinie Google kluczowe dla rekrutacji i sprzedaży;B
+Dachdeckerei Pilch GmbH (Sterup);Dachdecker;(Website);dachdeckerei-und-klempnerei.de;HandwerkPro + AngebotGPT;Dachdecker koło Flensburga — brak widocznych narzędzi cyfrowych;B
+Dachdeckerei Huber Eckernförde;Dachdecker;(Website);dd-huber.de;HandwerkPro + SprachAgent;75 lat na rynku — tradycyjny model, brak cyfrowej obsługi klienta;A
+Physiotherapie Marianne Nehring;Physiotherapie;+49 461 34600;physiotherapie-flensburg.de;TherapieBüro + SprachAgent;Prywatna praktyka — brak online-bookingu, telefon jedynym kontaktem;A
+Physiotherapie Joachim Krieger;Physiotherapie;(Website);krankengymnastikkrieger.de;TherapieBüro + BewertungsKI;Ugruntowana praktyka — potrzebuje zarządzania opiniami i rezerwacjami;A
+Physiotherapie SEIDON;Physiotherapie;(Website);flensburg-physiotherapie.de;TherapieBüro + SprachAgent;Nowoczesna praktyka — gotowi na digitalizację bookingu;A
+Physiotherapie Juliane Morawe;Physiotherapie;(Website);physio-morawe.de;TherapieBüro + BewertungsKI;Praktyka z Jürgensby — potrzebuje więcej opinii i online-bookingu;B
+Therapiezentrum Flensburg;Physiotherapie/Therapie;(Website);therapiezentrum-flensburg.de;TherapieBüro + SprachAgent;Duże centrum 15+ pracowników — kompleksowa platforma zarządzania;A
+Dr. med. Mareen Seeck-Hirschner (Psychiatrie);Psychotherapie/Psychiatrie;(Website);psychiater-flensburg.de;TherapieBüro + SprachAgent;Barierowo dostępna praktyka — AI telefoniczny idealny dla psychiatrii;A
+Maren Lorenzen Psychotherapie;Psychotherapie;(Website);psychotherapie-lorenzen.de;TherapieBüro + BewertungsKI;Samodzielna terapeutka — brak systemu zarządzania praktyką;B
+Felix Krüger Psychotherapie;Psychotherapie;(Website);felixkrueger.de;TherapieBüro + SprachAgent;Praktyka w Flensburgu — telefon głównym kanałem kontaktu;B
+Jean-Claude Stutz EMDR Praxis;Psychotherapie/Coaching;(Website);emdr-praxis-stutz.de;TherapieBüro + SprachAgent;Coaching + terapia — potrzebuje profesjonalnego zarządzania terminami;B
+Psychotherapie Bartenstein Schleswig;Psychotherapie;(Website);praxis-bartenstein.de;TherapieBüro + BewertungsKI;Praktyka w Schleswig — brak digital presence poza stroną;C
+Jasmine Redmann Fotografin;Fotografie;(Website);jasmineredmann.de;FotografenBüro + BewertungsKI;Profesjonalna fotografka z własnym atelier — brak systemu bookingów i płatności;A
+Lichtfabrik Studio Flensburg;Fotografie;+49 46131328338;lichtfabrikstudio.de;FotografenBüro + BewertungsKI;Nowoczesne studio przy ratuszu — gotowe na cyfryzację bookingów;A
+Anne Remmer Fotografenmeisterin;Fotografie;+49 461 25806;fotografen-flensburg.de;FotografenBüro + AngebotGPT;Meisterbetrieb fotograficzny — wyceny i bookings manualne;A
+HC Fotografie (Hochzeitsfotograf);Fotografie;(Website);hc-fotografie.de;FotografenBüro + BewertungsKI;Fotograf ślubny — opinie Google kluczowe, brak systemu zarządzania;A
+Foerde Fotograf Fischer;Fotografie;(Website);foerde-fotograf-fischer.de;FotografenBüro + InhaltAI;Fotograf krajobrazowy Flensburg — potrzebuje content studio do promocji;B
+Carola Schmeling Fotografin;Fotografie;(Website);carola-schmeling.de;FotografenBüro + BewertungsKI;Fotografka z pn. Schleswig-Holstein — brak profesjonalnego zarządzania;B
+MT Hairdesign Friseur Flensburg;Friseur;+49 461 3132879;friseur-flensburg.de;BewertungsKI + SprachAgent;Fryzjer — opinie Google = nowi klienci, telefon głównym kanałem rezerwacji;A
+Friseur Coco Flensburg;Friseur;+49 461 8079120;friseur-coco.de;BewertungsKI + SprachAgent;Salon fryzjerski — niska liczba opinii Google vs. konkurencja;A
+Friseur In Italia Flensburg;Friseur;+49 163 7329446;(Facebook);BewertungsKI + InhaltAI;Włoski salon — brak strony, słaba obecność cyfrowa;B
+Marijas Stylisten Flensburg;Friseur;+49 174 3548563;(L'Oréal);BewertungsKI + SprachAgent;Salon z potencjałem — potrzebuje aktywnego zbierania opinii;B
+KFZ-Werkstatt 13111;Kfz-Werkstatt;(Website);kfz-werkstatt-13111.de;SprachAgent + BewertungsKI;Warsztat samochodowy — klienci dzwonią ws. terminów, potrzeba AI-telefonu;A
+KFZ Service Center Flensburg-Harrislee;Kfz-Werkstatt;+49 461 80724497;autowerkstatt-flensburg.com;SprachAgent + BewertungsKI;Centrum serwisowe — duże natężenie telefonów, mało opinii Google;A
+Auto-Oase Flensburg;Kfz-Werkstatt;(Website);auto-oase.com;SprachAgent + AngebotGPT;Warsztat + handel — wyceny napraw i rezerwacje telefoniczne do zautomatyzowania;B
+Sebastian Wohlfahrt KFZ-Meisterwerkstatt;Kfz-Werkstatt;(Website);ws-performance.de;SprachAgent + BewertungsKI;Meisterwerkstatt — budowanie reputacji online kluczowe;B
+AutoXpert Flensburg;Kfz-Werkstatt;(Website);autoxpert-flensburg.de;SprachAgent + BewertungsKI;Pozycjonuje się jako alternatywa dla dealerów — potrzebuje opinii i telefonu AI;A
+Steuerberater Andree Krüger;Steuerberatung;+49 461 570800;steuerberater.sh;FreelancerBüro + AngebotGPT;Biuro podatkowe — obsługa freelancerów = naturalni klienci FreelancerBüro;B
+EEP Flensburg (Ehler Ermer & Partner);Steuerberatung;+49 461 86070;eep.info;FreelancerBüro + InhaltAI;Duża kancelaria — obsługa samozatrudnionych i MŚP;C
+WHK Schleswig (Weitkamp Hirsch);Steuerberatung;(Website);whk-schleswig.de;FreelancerBüro + AngebotGPT;Kanceloria stero/prawna — klienci freelancerzy potrzebują FreelancerBüro;C
+Roter Hof Flensburg;Gastronomie;+49 461 5052370;roterhof.de;BewertungsKI + InhaltAI;Restauracja/event — opinie Google + content marketing = więcej rezerwacji;B
+Marien-Cafe Flensburg;Gastronomie/Café;(Website);marien-cafe-flensburg.de;BewertungsKI + InhaltAI;Kawiarnia — aktywne zbieranie opinii to fundament dla gastronomii;B
+Flora Eis & Café Flensburg;Gastronomie/Café;(Website);flora-fl.de;BewertungsKI + InhaltAI;2 lokalizacje — potencjał na skalowanie z AI content i opiniami;A
+B & S Elektro- und Haustechnik Dirk Böttger;Elektriker/Sanitär;+49 461 97878 80;gelbeseiten.de;HandwerkPro + AngebotGPT;Kombinowany elektryk+sanitarny — idealni na pełny HandwerkPro stack;A

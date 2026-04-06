@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "properties": {
+    "prospect_id": {
+      "type": "string"
+    },
+    "scheduled_at": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "call",
+        "demo",
+        "meeting"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "geplant",
+        "best\u00e4tigt",
+        "abgesagt",
+        "erledigt"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "meeting_link": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Appointment"
+}

@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Creator Studio AI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d0d;--surface:#141414;--surface2:#1a1a1a;--surface3:#222;
+  --border:#2a2a2a;--border2:#333;
+  --text:#f0f0f0;--text2:#888;--text3:#555;
+  --accent:#e8ff47;--accent-dim:#b8cc2a;--accent-bg:rgba(232,255,71,.07);
+  --red:#ff4f4f;--green:#47ff8c;--blue:#47b4ff;
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-xl:20px;
+  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;--head:'Syne',sans-serif;
+}
+html{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+body{min-height:100vh;padding:0}
+
+/* NAV */
+.app-shell{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:24px 0;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+.sidebar-logo{padding:0 20px 24px;font-family:var(--head);font-size:15px;font-weight:700;color:var(--text);letter-spacing:-.02em;border-bottom:1px solid var(--border);margin-bottom:8px}
+.sidebar-logo span{color:var(--accent)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;transition:all .15s;border-left:2px solid transparent;letter-spacing:.02em;text-transform:uppercase}
+.nav-item:hover{color:var(--text2);background:var(--surface2)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:var(--accent-bg)}
+.nav-item .nav-icon{width:16px;height:16px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--accent);color:#000;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;font-family:var(--mono)}
+.sidebar-section{padding:16px 20px 4px;font-size:10px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
+.sidebar-persona{margin:auto 16px 0;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-md);font-size:11px}
+.persona-indicator{display:flex;align-items:center;gap:6px;color:var(--text2);margin-bottom:4px}
+.persona-dot{width:6px;height:6px;border-radius:50%;background:var(--text3)}
+.persona-dot.ready{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.persona-name{font-size:12px;color:var(--text);font-weight:500;font-family:var(--head)}
+.persona-count{font-size:10px;color:var(--text3)}
+
+/* MAIN */
+.main{overflow-y:auto}
+.page{display:none;padding:32px;max-width:900px}
+.page.active{display:block}
+
+/* HEADER */
+.page-header{margin-bottom:28px}
+.page-title{font-family:var(--head);font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--text);margin-bottom:4px}
+.page-title span{color:var(--accent)}
+.page-sub{font-size:13px;color:var(--text2)}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;margin-bottom:12px}
+.card-title{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:14px}
+.card-title span{color:var(--accent);margin-left:6px}
+
+/* INPUTS */
+input[type=text],textarea,select{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-md);
+  padding:10px 14px;font-size:13px;font-family:var(--sans);color:var(--text);resize:none;
+  transition:border-color .15s
+}
+input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--border2)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+
+/* BUTTONS */
+.btn{border-radius:var(--r-md);padding:9px 16px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:var(--sans);letter-spacing:.02em}
+.btn:hover{background:var(--surface2);color:var(--text)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn-accent{background:var(--accent);color:#000;border-color:transparent;font-weight:600}
+.btn-accent:hover{background:var(--accent-dim);color:#000}
+.btn-danger{background:var(--red);color:#fff;border-color:transparent}
+.btn-danger:hover{opacity:.85;background:var(--red)}
+.btn-full{width:100%;text-align:center;margin-top:10px}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:14px;background:var(--surface2);border-radius:var(--r-md);padding:3px}
+.tab{flex:1;padding:7px 12px;border-radius:var(--r-sm);font-size:11px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text3);text-align:center;transition:all .15s;letter-spacing:.03em;text-transform:uppercase}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+
+/* CHIPS */
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:99px;font-size:11px;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text2);margin:3px;transition:all .15s;font-family:var(--sans)}
+.chip:hover{border-color:var(--border2);color:var(--text)}
+.chip.sel{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+.chip .rm{color:inherit;opacity:.6;font-size:15px;line-height:1}
+
+/* PROGRESS */
+.prog-wrap{height:2px;background:var(--surface3);border-radius:99px;overflow:hidden;margin:10px 0}
+.prog-fill{height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .4s ease}
+.status-txt{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:6px}
+
+/* PERSONA BLOCKS */
+.p-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p-block{background:var(--surface2);border-radius:var(--r-md);padding:14px}
+.p-block.full{grid-column:1/-1}
+.p-block-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.p-block-val{font-size:13px;color:var(--text);line-height:1.6}
+.tag-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tag{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--border);color:var(--text2)}
+.tag.accent{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.score-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--text2)}
+.score-track{flex:1;height:3px;background:var(--surface);border-radius:99px;overflow:hidden}
+.score-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .8s ease}
+
+/* ANALYSES */
+.analysis-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-md);padding:5px 10px;font-size:11px;margin:3px;color:var(--text2)}
+
+/* SCRIPT */
+.hook-box{background:var(--surface2);border-left:2px solid var(--accent);border-radius:0 var(--r-md) var(--r-md) 0;padding:14px 16px;font-size:14px;line-height:1.7;white-space:pre-wrap;color:var(--text)}
+.act-row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.act-row:last-child{border-bottom:none}
+.act-n{font-size:10px;color:var(--accent);font-family:var(--mono);min-width:40px;padding-top:2px}
+.act-body .act-t{font-weight:500;color:var(--text);margin-bottom:2px;font-size:13px}
+.act-body .act-d{font-size:12px;color:var(--text2)}
+.dialog-box{font-size:13px;line-height:1.9;white-space:pre-wrap;color:var(--text2)}
+.cta-box{background:var(--accent-bg);border:1px solid rgba(232,255,71,.2);border-radius:var(--r-md);padding:14px;font-size:13px;line-height:1.7;color:var(--accent)}
+.copy-btn{float:right;font-size:10px;color:var(--text3);cursor:pointer;border:1px solid var(--border);background:none;padding:2px 8px;border-radius:var(--r-sm);font-family:var(--mono);transition:all .15s}
+.copy-btn:hover{color:var(--text);border-color:var(--border2)}
+
+/* LIVE */
+.live-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
+.live-timer{font-size:28px;font-weight:700;font-family:var(--mono);color:var(--accent);letter-spacing:-.02em}
+.live-topic{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.live-layout{display:grid;grid-template-columns:1fr 300px;gap:12px;align-items:start}
+.teleprompter{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;min-height:200px}
+.tp-label{font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;font-family:var(--mono);margin-bottom:14px}
+.tp-current{font-size:20px;font-weight:500;line-height:1.5;color:var(--text);border-left:2px solid var(--accent);padding-left:14px;min-height:60px;margin-bottom:16px;font-family:var(--head)}
+.tp-next .tp-next-line{font-size:13px;color:var(--text3);line-height:1.6;padding:5px 0;border-bottom:1px solid var(--border)}
+.tp-next .tp-next-line:last-child{border-bottom:none}
+.coach-col{display:flex;flex-direction:column;gap:10px}
+.coach-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px}
+.coach-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;font-family:var(--mono)}
+.tip-box{background:var(--accent-bg);border-left:2px solid var(--accent);padding:10px 12px;border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:13px;line-height:1.6;color:var(--text);min-height:44px;transition:all .3s}
+.phrase-box{font-size:13px;color:var(--accent);font-style:italic;line-height:1.7;min-height:36px;font-family:var(--head)}
+.waveform{display:flex;align-items:center;gap:2px;height:24px;margin:8px 0}
+.wave-bar{width:3px;border-radius:99px;background:var(--border2);transition:height .1s}
+.mic-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text3)}
+.mic-dot{width:7px;height:7px;border-radius:50%;background:var(--text3);transition:background .3s;flex-shrink:0}
+.mic-dot.on{background:var(--red);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.transcript-box{font-size:11px;color:var(--text3);min-height:32px;line-height:1.6;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;max-height:70px;overflow-y:auto;font-family:var(--mono)}
+.act-progress{margin-top:8px}
+.act-dots{display:flex;gap:5px;margin-top:8px}
+.act-dot{flex:1;height:3px;border-radius:99px;background:var(--border2);transition:background .3s}
+.act-dot.done{background:var(--text3)}
+.act-dot.active{background:var(--accent)}
+.stat-row{display:flex;gap:6px;margin-top:8px}
+.stat-chip{flex:1;background:var(--surface2);border-radius:var(--r-sm);padding:8px 6px;text-align:center}
+.stat-v{font-size:16px;font-weight:600;font-family:var(--mono);color:var(--text)}
+.stat-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-top:1px}
+.live-controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+
+/* SUMMARY */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sum-block{background:var(--surface2);border-radius:var(--r-md);padding:14px}
+.sum-block.full{grid-column:1/-1}
+.sum-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;font-family:var(--mono)}
+.sum-val{font-size:13px;color:var(--text);line-height:1.6}
+
+/* PLATFORM ROW */
+.plat-row{display:flex;gap:5px;flex-wrap:wrap}
+.plat-btn{padding:5px 11px;border-radius:var(--r-sm);font-size:11px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text3);transition:all .15s}
+.plat-btn:hover{color:var(--text);border-color:var(--border2)}
+.plat-btn.sel{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+
+/* CONF SLIDERS */
+.conf-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.conf-row label{font-size:12px;color:var(--text2);min-width:110px}
+.conf-row input[type=range]{flex:1;accent-color:var(--accent)}
+.conf-row span{font-size:11px;font-family:var(--mono);color:var(--accent);min-width:36px;text-align:right}
+
+/* FLOW INDICATOR */
+.flow-indicator{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--accent-bg);border:1px solid rgba(232,255,71,.15);border-radius:var(--r-md);font-size:12px;color:var(--accent);margin-bottom:12px}
+.flow-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3);font-size:13px}
+.empty-state .e-icon{font-size:32px;margin-bottom:12px;opacity:.3}
+
+@media(max-width:700px){
+  .app-shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .live-layout{grid-template-columns:1fr}
+  .p-grid,.sum-grid{grid-template-columns:1fr}
+  .p-block.full,.sum-block.full{grid-column:1}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">Creator<span>.</span>AI</div>
+
+  <div class="sidebar-section">Studio</div>
+  <div class="nav-item active" id="nav-analyze" onclick="goPage('analyze')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.2"/><path d="m9 9 4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    Analiza
+    <span class="nav-badge" id="badge-analyses" style="display:none">0</span>
+  </div>
+  <div class="nav-item" id="nav-persona" onclick="goPage('persona')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    Persona AI
+  </div>
+  <div class="nav-item" id="nav-script" onclick="goPage('script')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    Scenariusz
+  </div>
+
+  <div class="sidebar-section">Na żywo</div>
+  <div class="nav-item" id="nav-live" onclick="goPage('live-setup')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/></svg>
+    Live Coach
+  </div>
+
+  <div class="sidebar-persona">
+    <div class="persona-indicator">
+      <div class="persona-dot" id="persona-dot-sidebar"></div>
+      <span style="font-size:10px;text-transform:uppercase;letter-spacing:.06em">Persona</span>
+    </div>
+    <div class="persona-name" id="persona-name-sidebar">Brak danych</div>
+    <div class="persona-count" id="persona-count-sidebar">Dodaj analizy aby zbudować</div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<!-- PAGE: ANALIZA -->
+<div class="page active" id="page-analyze">
+  <div class="page-header">
+    <div class="page-title">Analiza <span>contentu</span></div>
+    <div class="page-sub">Każda analiza zasila personę i generuje tematy dla scenariuszy i live'ów</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Źródło</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchInputTab(this,'url')">Link YT/VOD</button>
+      <button class="tab" onclick="switchInputTab(this,'transcript')">Transkrypt</button>
+    </div>
+    <div id="inp-url"><input type="text" id="url-input" placeholder="https://youtube.com/watch?v=..."/></div>
+    <div id="inp-transcript" style="display:none"><textarea id="transcript-input" rows="5" placeholder="Wklej transkrypt lub opis odcinka..."></textarea></div>
+    <div style="margin-top:14px">
+      <div class="card-title" style="margin-bottom:8px">Platforma</div>
+      <div class="plat-row" id="plat-analyze">
+        <button class="plat-btn sel" onclick="selPlat('analyze',this,'TikTok')">TikTok</button>
+        <button class="plat-btn" onclick="selPlat('analyze',this,'YouTube')">YouTube</button>
+        <button class="plat-btn" onclick="selPlat('analyze',this,'Instagram')">Instagram</button>
+        <button class="plat-btn" onclick="selPlat('analyze',this,'Twitter/X')">Twitter/X</button>
+        <button class="plat-btn" onclick="selPlat('analyze',this,'LinkedIn')">LinkedIn</button>
+      </div>
+    </div>
+    <button class="btn btn-accent btn-full" id="btn-analyze" onclick="runAnalysis()">Analizuj content →</button>
+    <div class="prog-wrap" id="prog-analyze" style="display:none"><div class="prog-fill" id="fill-analyze"></div></div>
+    <div class="status-txt" id="status-analyze"></div>
+  </div>
+
+  <div id="analyses-panel" style="display:none">
+    <div class="card">
+      <div class="card-title">Zebrane analizy <span id="analyses-count-label">0</span></div>
+      <div id="chips-wrap"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-accent" onclick="goPage('persona');buildPersona()">Buduj personę →</button>
+        <button class="btn" onclick="goPage('script')">Generuj scenariusz →</button>
+        <button class="btn" onclick="goPage('live-setup')">Zacznij live →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: PERSONA -->
+<div class="page" id="page-persona">
+  <div class="page-header">
+    <div class="page-title">Persona <span>AI</span></div>
+    <div class="page-sub">Kumuluje wiedzę z każdej analizy — im więcej danych, tym dokładniejszy profil</div>
+  </div>
+
+  <div id="persona-flow-note" style="display:none" class="flow-indicator">
+    <div class="flow-dot"></div>
+    Persona zaktualizowana — tematy i frazy trafiają automatycznie do scenariuszy i live'ów
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="card-title" style="margin:0">Profil creatora</div>
+      <button class="btn" style="font-size:11px;padding:5px 10px" onclick="buildPersona()">Odśwież ↗</button>
+    </div>
+    <div class="prog-wrap" id="prog-persona" style="display:none"><div class="prog-fill" id="fill-persona"></div></div>
+    <div class="status-txt" id="status-persona"></div>
+    <div id="persona-output"><div class="empty-state"><div class="e-icon">◎</div>Dodaj min. 1 analizę, żeby zbudować personę</div></div>
+  </div>
+</div>
+
+<!-- PAGE: SCENARIUSZ -->
+<div class="page" id="page-script">
+  <div class="page-header">
+    <div class="page-title">Scenariusz <span>A/B</span></div>
+    <div class="page-sub">Scenariusz pisany przez AI w stylu Twojej persony</div>
+  </div>
+
+  <div id="script-persona-note" style="display:none" class="flow-indicator">
+    <div class="flow-dot"></div>
+    <span id="script-persona-info">Persona aktywna — scenariusz dopasowany do Twojego stylu</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Temat</div>
+    <div id="topic-chips-wrap" style="margin-bottom:10px"></div>
+    <input type="text" id="custom-topic" placeholder="lub wpisz własny temat..."/>
+    <div style="margin-top:14px">
+      <div class="card-title" style="margin-bottom:8px">Platforma</div>
+      <div class="plat-row" id="plat-script">
+        <button class="plat-btn sel" onclick="selPlat('script',this,'TikTok')">TikTok</button>
+        <button class="plat-btn" onclick="selPlat('script',this,'YouTube')">YouTube</button>
+        <button class="plat-btn" onclick="selPlat('script',this,'Instagram')">Instagram</button>
+        <button class="plat-btn" onclick="selPlat('script',this,'Twitter/X')">Twitter/X</button>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="card-title" style="margin-bottom:10px">Konfiguracja</div>
+      <div class="conf-row"><label>Długość (min)</label><input type="range" min="1" max="30" value="5" step="1" oninput="this.nextElementSibling.textContent=this.value+'m'"/><span>5m</span></div>
+      <div class="conf-row"><label>Energia</label><input type="range" min="1" max="10" value="7" step="1" oninput="this.nextElementSibling.textContent=this.value+'/10'"/><span>7/10</span></div>
+      <div class="conf-row"><label>Edu / Rozrywka</label><input type="range" min="0" max="100" value="50" step="10" oninput="this.nextElementSibling.textContent=this.value+'%'"/><span>50%</span></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
+      <button class="btn btn-accent" style="flex:1" id="btn-script" onclick="runScript()">Generuj scenariusz →</button>
+      <button class="btn" id="btn-script-to-live" onclick="scriptToLive()" style="display:none">Przenieś na live →</button>
+    </div>
+    <div class="prog-wrap" id="prog-script" style="display:none"><div class="prog-fill" id="fill-script"></div></div>
+    <div class="status-txt" id="status-script"></div>
+  </div>
+
+  <div id="script-output" style="display:none">
+    <div class="tabs" id="ab-tabs">
+      <button class="tab active" onclick="switchAB(this,'A')">Wariant A</button>
+      <button class="tab" onclick="switchAB(this,'B')">Wariant B</button>
+    </div>
+    <div id="script-pane-A">
+      <div class="card"><div class="card-title">Hook — pierwsze 3 sekundy <button class="copy-btn" onclick="copyEl('hook-A')">kopiuj</button></div><div class="hook-box" id="hook-A"></div></div>
+      <div class="card"><div class="card-title">Struktura</div><div id="acts-A"></div></div>
+      <div class="card"><div class="card-title">Gotowy tekst <button class="copy-btn" onclick="copyEl('dialog-A')">kopiuj</button></div><div class="dialog-box" id="dialog-A"></div></div>
+      <div class="card"><div class="card-title">CTA <button class="copy-btn" onclick="copyEl('cta-A')">kopiuj</button></div><div class="cta-box" id="cta-A"></div></div>
+    </div>
+    <div id="script-pane-B" style="display:none">
+      <div class="card"><div class="card-title">Hook — pierwsze 3 sekundy <button class="copy-btn" onclick="copyEl('hook-B')">kopiuj</button></div><div class="hook-box" id="hook-B"></div></div>
+      <div class="card"><div class="card-title">Struktura</div><div id="acts-B"></div></div>
+      <div class="card"><div class="card-title">Gotowy tekst <button class="copy-btn" onclick="copyEl('dialog-B')">kopiuj</button></div><div class="dialog-box" id="dialog-B"></div></div>
+      <div class="card"><div class="card-title">CTA <button class="copy-btn" onclick="copyEl('cta-B')">kopiuj</button></div><div class="cta-box" id="cta-B"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: LIVE SETUP -->
+<div class="page" id="page-live-setup">
+  <div class="page-header">
+    <div class="page-title">Live <span>Coach</span></div>
+    <div class="page-sub">AI prowadzi Cię przez cały live w czasie rzeczywistym</div>
+  </div>
+
+  <div id="live-persona-note" style="display:none" class="flow-indicator">
+    <div class="flow-dot"></div>
+    <span id="live-persona-info">Persona załadowana — podpowiedzi dopasowane do Twojego stylu</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Temat live'a</div>
+    <div id="live-topic-chips" style="margin-bottom:10px"></div>
+    <input type="text" id="live-custom-topic" placeholder="lub wpisz własny temat..."/>
+  </div>
+
+  <div id="live-script-note" style="display:none" class="card" style="background:var(--accent-bg);border-color:rgba(232,255,71,.2)">
+    <div class="card-title">Scenariusz załadowany <span>ze studia</span></div>
+    <div style="font-size:12px;color:var(--text2)" id="live-script-info">—</div>
+    <button class="btn btn-accent" style="margin-top:10px;font-size:11px" onclick="useSavedScript()">Użyj tego scenariusza →</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Ustawienia</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <span class="chip sel" id="dur-15" onclick="selDur(this,15)">15 min</span>
+      <span class="chip" id="dur-30" onclick="selDur(this,30)">30 min</span>
+      <span class="chip" id="dur-60" onclick="selDur(this,60)">60 min</span>
+    </div>
+  </div>
+
+  <button class="btn btn-accent btn-full" id="btn-start-live" onclick="startLive()">Generuj i zacznij live →</button>
+  <div class="prog-wrap" id="prog-live-setup" style="display:none"><div class="prog-fill" id="fill-live-setup"></div></div>
+  <div class="status-txt" id="status-live-setup"></div>
+</div>
+
+<!-- PAGE: LIVE ACTIVE -->
+<div class="page" id="page-live">
+  <div class="live-header">
+    <div>
+      <div class="live-topic" id="live-topic-display">Temat: —</div>
+      <div class="live-timer" id="live-timer">00:00</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn" id="mic-btn" onclick="toggleMic()">Mic wył.</button>
+      <button class="btn btn-danger" onclick="endLive()">Zakończ live</button>
+    </div>
+  </div>
+
+  <div class="live-layout">
+    <div>
+      <div class="teleprompter">
+        <div class="tp-label">Teleprompter</div>
+        <div class="tp-current" id="tp-current">—</div>
+        <div class="tp-next" id="tp-next"></div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div class="card-title">Transkrypt na żywo</div>
+        <div class="waveform" id="waveform">
+          <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        </div>
+        <div class="transcript-box" id="transcript-box">Włącz mikrofon żeby zacząć nasłuchiwanie...</div>
+        <div class="mic-row" style="margin-top:8px"><div class="mic-dot" id="mic-dot"></div><span id="mic-lbl">Mikrofon wyłączony</span></div>
+        <div class="live-controls">
+          <button class="btn" onclick="prevAct()" style="font-size:11px">Poprzedni akt</button>
+          <button class="btn btn-accent" onclick="nextAct()" style="font-size:11px">Następny akt →</button>
+          <button class="btn" onclick="getNewTip()" style="font-size:11px">Nowa podpowiedź ↗</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="coach-col">
+      <div class="coach-card">
+        <div class="coach-lbl">Postęp</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3)"><span id="live-act-name">—</span><span id="live-act-progress">1/5</span></div>
+        <div class="prog-wrap" style="margin:6px 0"><div class="prog-fill" id="live-act-fill" style="background:var(--accent)"></div></div>
+        <div class="act-dots" id="live-act-dots"></div>
+        <div class="stat-row">
+          <div class="stat-chip"><div class="stat-v" id="stat-words">0</div><div class="stat-l">słów</div></div>
+          <div class="stat-chip"><div class="stat-v" id="stat-act">1</div><div class="stat-l">akt</div></div>
+        </div>
+      </div>
+
+      <div class="coach-card">
+        <div class="coach-lbl">Podpowiedź AI</div>
+        <div class="tip-box" id="ai-tip">Zaraz zacznę Cię wspierać...</div>
+      </div>
+
+      <div class="coach-card">
+        <div class="coach-lbl">Powiedzonko persony</div>
+        <div class="phrase-box" id="persona-phrase">—</div>
+      </div>
+
+      <div class="coach-card">
+        <div class="coach-lbl">Następny temat</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.6" id="next-hint">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: LIVE SUMMARY -->
+<div class="page" id="page-summary">
+  <div class="page-header">
+    <div class="page-title">Podsumowanie <span>live'a</span></div>
+    <div class="page-sub">AI przeanalizowała Twój live i zaktualizowała personę</div>
+  </div>
+  <div class="flow-indicator">
+    <div class="flow-dot"></div>
+    Dane z live'a zasilają personę — następny live będzie jeszcze lepszy
+  </div>
+  <div class="card">
+    <div class="sum-grid" id="sum-grid"></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-accent" onclick="goPage('live-setup')">Nowy live →</button>
+    <button class="btn" onclick="goPage('analyze')">Dodaj analizę →</button>
+    <button class="btn" onclick="goPage('persona')">Zobacz personę →</button>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ── STATE ──
+let analyses = [];
+let persona = null;
+let scriptData = null;
+let liveScript = null;
+let currentActIdx = 0;
+let recognition = null;
+let micOn = false;
+let timerInterval = null;
+let timerSec = 0;
+let wordCount = 0;
+let fullTranscript = '';
+let waveInterval = null;
+let tipCooldown = false;
+let lastTipTranscript = '';
+let selectedDuration = 15;
+let platAnalyze = 'TikTok';
+let platScript = 'TikTok';
+let selectedScriptTopic = '';
+let selectedLiveTopic = '';
+let phraseIdx = 0;
+
+// ── NAVIGATION ──
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const nav = document.getElementById('nav-' + id.replace('-setup',''));
+  if (nav) nav.classList.add('active');
+  if (id === 'persona') syncPersonaPage();
+  if (id === 'script') syncScriptPage();
+  if (id === 'live-setup') syncLiveSetupPage();
+}
+
+function switchInputTab(btn, tab) {
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('inp-url').style.display = tab === 'url' ? 'block' : 'none';
+  document.getElementById('inp-transcript').style.display = tab === 'transcript' ? 'block' : 'none';
+}
+
+function selPlat(ctx, btn, name) {
+  if (ctx === 'analyze') platAnalyze = name;
+  if (ctx === 'script') platScript = name;
+  btn.closest('.plat-row').querySelectorAll('.plat-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function selDur(el, d) {
+  selectedDuration = d;
+  document.querySelectorAll('[id^=dur-]').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+// ── API ──
+async function callClaude(prompt, maxTokens) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({model: 'claude-sonnet-4-20250514', max_tokens: maxTokens || 1200, messages: [{role: 'user', content: prompt}]})
+  });
+  const data = await res.json();
+  return data.content.map(b => b.text || '').join('');
+}
+
+function parseJSON(raw) {
+  return JSON.parse(raw.replace(/```json|```/g, '').trim());
+}
+
+function animProg(fillId, wrapId, msgs, statusId) {
+  document.getElementById(wrapId).style.display = 'block';
+  let w = 0, si = 0;
+  const fill = document.getElementById(fillId);
+  const stat = statusId ? document.getElementById(statusId) : null;
+  if (stat && msgs[0]) stat.textContent = msgs[0];
+  const iv = setInterval(() => {
+    w = Math.min(w + Math.random() * 8, 88);
+    fill.style.width = w + '%';
+    const idx = Math.min(Math.floor(w / (88 / msgs.length)), msgs.length - 1);
+    if (stat && msgs[idx] !== stat.textContent) stat.textContent = msgs[idx];
+  }, 380);
+  return iv;
+}
+
+function endProg(fillId, wrapId, iv, statusId, msg) {
+  clearInterval(iv);
+  document.getElementById(fillId).style.width = '100%';
+  setTimeout(() => { document.getElementById(wrapId).style.display = 'none'; document.getElementById(fillId).style.width = '0'; }, 700);
+  if (statusId) document.getElementById(statusId).textContent = msg || '';
+}
+
+// ── ANALYSIS ──
+function getAnalysisInput() {
+  const urlVal = document.getElementById('url-input').value.trim();
+  const trVal = document.getElementById('transcript-input').value.trim();
+  return urlVal || trVal;
+}
+
+async function runAnalysis() {
+  const input = getAnalysisInput();
+  if (!input) { alert('Podaj link lub transkrypt.'); return; }
+  const btn = document.getElementById('btn-analyze');
+  btn.disabled = true;
+  const iv = animProg('fill-analyze', 'prog-analyze', ['Analizuję content...', 'Wyciągam kluczowe momenty...', 'Generuję hashtagi i SEO...', 'Buduję profil creatora...'], 'status-analyze');
+
+  const prompt = `Przeanalizuj poniższy content i odpowiedz TYLKO czystym JSON bez backtick-ów:
+{"title":"krótki tytuł max 6 słów","summary":"2-3 zdania TL;DR po polsku","clips":[{"timestamp":"00:00","description":"opis momentu"}],"hashtags":["tag1","tag2","tag3","tag4","tag5","tag6","tag7","tag8"],"topics":["temat 1","temat 2","temat 3","temat 4","temat 5"],"tone":"opis tonu i stylu creatora 2 zdania","audience":"opis grupy docelowej 1 zdanie","strengths":["mocna strona 1","mocna strona 2","mocna strona 3"],"platform":"${platAnalyze}"}
+Content: ${input.substring(0, 3000)}`;
+
+  try {
+    const raw = await callClaude(prompt, 1000);
+    const parsed = parseJSON(raw);
+    analyses.push(parsed);
+    renderAnalysesChips();
+    updateSidebarPersona();
+    document.getElementById('analyses-panel').style.display = 'block';
+    endProg('fill-analyze', 'prog-analyze', iv, 'status-analyze', `Dodano: "${parsed.title}" — łącznie ${analyses.length} analiz`);
+    document.getElementById('url-input').value = '';
+    document.getElementById('transcript-input').value = '';
+    if (persona) buildPersona(true);
+  } catch(e) {
+    endProg('fill-analyze', 'prog-analyze', iv, 'status-analyze', 'Błąd — spróbuj ponownie');
+  }
+  btn.disabled = false;
+}
+
+function renderAnalysesChips() {
+  const wrap = document.getElementById('chips-wrap');
+  wrap.innerHTML = '';
+  analyses.forEach((a, i) => {
+    const c = document.createElement('span');
+    c.className = 'analysis-chip';
+    c.innerHTML = `${a.title || 'Analiza '+(i+1)} <span class="rm" style="cursor:pointer;margin-left:4px;opacity:.5" onclick="removeAnalysis(${i})">×</span>`;
+    wrap.appendChild(c);
+  });
+  const cnt = document.getElementById('analyses-count-label');
+  if (cnt) cnt.textContent = analyses.length;
+  const badge = document.getElementById('badge-analyses');
+  if (badge) { badge.textContent = analyses.length; badge.style.display = analyses.length > 0 ? 'inline' : 'none'; }
+  refreshTopicChips();
+}
+
+function removeAnalysis(i) {
+  analyses.splice(i, 1);
+  renderAnalysesChips();
+  if (analyses.length === 0) document.getElementById('analyses-panel').style.display = 'none';
+}
+
+function refreshTopicChips() {
+  const all = [];
+  analyses.forEach(a => (a.topics || []).forEach(t => { if (!all.includes(t)) all.push(t); }));
+  ['topic-chips-wrap', 'live-topic-chips'].forEach(id => {
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    all.slice(0, 12).forEach(t => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = t;
+      c.onclick = () => {
+        wrap.querySelectorAll('.chip').forEach(x => x.classList.remove('sel'));
+        c.classList.add('sel');
+        if (id === 'topic-chips-wrap') { selectedScriptTopic = t; document.getElementById('custom-topic').value = ''; }
+        if (id === 'live-topic-chips') { selectedLiveTopic = t; document.getElementById('live-custom-topic').value = ''; }
+      };
+      wrap.appendChild(c);
+    });
+  });
+}
+
+// ── PERSONA ──
+function updateSidebarPersona() {
+  const dot = document.getElementById('persona-dot-sidebar');
+  const name = document.getElementById('persona-name-sidebar');
+  const count = document.getElementById('persona-count-sidebar');
+  if (persona) {
+    dot.classList.add('ready');
+    name.textContent = persona.archetype || 'Creator';
+    count.textContent = `${analyses.length} analiz • aktywna`;
+  } else {
+    dot.classList.remove('ready');
+    name.textContent = analyses.length > 0 ? 'Niegotowa' : 'Brak danych';
+    count.textContent = analyses.length > 0 ? `${analyses.length} analiz — wygeneruj personę` : 'Dodaj analizy aby zbudować';
+  }
+}
+
+function syncPersonaPage() {
+  if (persona) document.getElementById('persona-flow-note').style.display = 'flex';
+}
+
+function syncScriptPage() {
+  const note = document.getElementById('script-persona-note');
+  const info = document.getElementById('script-persona-info');
+  if (persona) {
+    note.style.display = 'flex';
+    info.textContent = `Persona aktywna: ${persona.archetype} — scenariusz w Twoim stylu`;
+  }
+}
+
+function syncLiveSetupPage() {
+  const note = document.getElementById('live-persona-note');
+  const info = document.getElementById('live-persona-info');
+  if (persona) {
+    note.style.display = 'flex';
+    info.textContent = `Persona: ${persona.archetype} — podpowiedzi dopasowane do Twojego stylu`;
+  }
+  if (scriptData) {
+    document.getElementById('live-script-note').style.display = 'block';
+    const topicA = scriptData.A ? (scriptData._topic || 'Temat ze studia') : '—';
+    document.getElementById('live-script-info').textContent = `Scenariusz: "${topicA}" — gotowy do użycia na live`;
+  }
+  refreshTopicChips();
+}
+
+async function buildPersona(silent) {
+  if (analyses.length === 0) return;
+  if (!silent) {
+    document.getElementById('persona-output').innerHTML = '<div class="empty-state">Buduję personę...</div>';
+  }
+  const iv = animProg('fill-persona', 'prog-persona', ['Analizuję zebrane dane...', 'Buduję profil psychograficzny...', 'Kalkuluję styl komunikacji...', 'Finalizuję personę...'], 'status-persona');
+
+  const summary = analyses.map((a, i) => `Analiza ${i+1}: Tytuł: ${a.title}. Ton: ${a.tone}. Mocne: ${(a.strengths||[]).join(', ')}. Audience: ${a.audience}. Platforma: ${a.platform}.`).join('\n');
+
+  const prompt = `Na podstawie ${analyses.length} analiz zbuduj AI personę creatora. TYLKO czysty JSON:
+{"name":"Creator","archetype":"archetip (np. Edukator, Entertainer, Storyteller)","voice":"opis głosu i stylu 2 zdania","audience":"opis grupy docelowej","topics":["temat 1","temat 2","temat 3"],"strengths":["mocna strona 1","mocna strona 2","mocna strona 3"],"style_scores":{"energia":8,"humor":6,"edukacja":7,"emocje":5,"autentyczność":9},"do":["robisz dobrze 1","robisz dobrze 2","robisz dobrze 3"],"dont":["unikaj 1","unikaj 2"],"signature_phrases":["fraza 1","fraza 2","fraza 3","fraza 4","fraza 5","fraza 6"]}
+Dane: ${summary}`;
+
+  try {
+    const raw = await callClaude(prompt, 1000);
+    persona = parseJSON(raw);
+    renderPersona();
+    updateSidebarPersona();
+    endProg('fill-persona', 'prog-persona', iv, 'status-persona', `Persona zbudowana z ${analyses.length} analiz`);
+    document.getElementById('persona-flow-note').style.display = 'flex';
+  } catch(e) {
+    endProg('fill-persona', 'prog-persona', iv, 'status-persona', 'Błąd — spróbuj ponownie');
+  }
+}
+
+function renderPersona() {
+  if (!persona) return;
+  const scores = persona.style_scores || {};
+  const scoreHtml = Object.entries(scores).map(([k, v]) =>
+    `<div class="score-row"><span style="min-width:90px">${k}</span><div class="score-track"><div class="score-fill" style="width:${v*10}%"></div></div><span style="font-size:11px;font-family:var(--mono);color:var(--accent)">${v}/10</span></div>`
+  ).join('');
+
+  document.getElementById('persona-output').innerHTML = `
+    <div class="p-grid">
+      <div class="p-block full"><div class="p-block-label">Archetip & głos</div><div class="p-block-val"><strong style="color:var(--accent)">${persona.archetype||''}</strong> — ${persona.voice||''}</div></div>
+      <div class="p-block"><div class="p-block-label">Audience</div><div class="p-block-val">${persona.audience||''}</div></div>
+      <div class="p-block"><div class="p-block-label">Główne tematy</div><div class="tag-row">${(persona.topics||[]).map(t=>`<span class="tag accent">${t}</span>`).join('')}</div></div>
+      <div class="p-block"><div class="p-block-label">Mocne strony</div><div class="tag-row">${(persona.strengths||[]).map(s=>`<span class="tag">${s}</span>`).join('')}</div></div>
+      <div class="p-block"><div class="p-block-label">Styl score</div>${scoreHtml}</div>
+      <div class="p-block"><div class="p-block-label">Co robisz dobrze</div><div class="p-block-val">${(persona.do||[]).map(d=>`✓ ${d}`).join('<br>')}</div></div>
+      <div class="p-block full"><div class="p-block-label">Charakterystyczne frazy</div><div class="tag-row">${(persona.signature_phrases||[]).map(p=>`<span class="tag accent">"${p}"</span>`).join('')}</div></div>
+      <div class="p-block full"><div class="p-block-label">Unikaj</div><div class="p-block-val" style="color:var(--red)">${(persona.dont||[]).map(d=>`✕ ${d}`).join('<br>')}</div></div>
+    </div>`;
+}
+
+// ── SCRIPT ──
+async function runScript() {
+  const topic = document.getElementById('custom-topic').value.trim() || selectedScriptTopic;
+  if (!topic) { alert('Wybierz lub wpisz temat.'); return; }
+
+  const btn = document.getElementById('btn-script');
+  btn.disabled = true;
+  document.getElementById('script-output').style.display = 'none';
+  document.getElementById('btn-script-to-live').style.display = 'none';
+  const iv = animProg('fill-script', 'prog-script', ['Wczytuję personę...', 'Piszę hook...', 'Buduję strukturę aktów...', 'Piszę dialogi...', 'Generuję wariant B...'], 'status-script');
+
+  const configs = document.querySelectorAll('.conf-row input[type=range]');
+  const length = configs[0]?.value || 5;
+  const energy = configs[1]?.value || 7;
+  const edu = configs[2]?.value || 50;
+  const personaStr = persona ? JSON.stringify(persona) : `Brak persony — styl ogólny`;
+
+  const prompt = `Jesteś reżyserem i scenarzystą. Na podstawie persony napisz 2 warianty scenariusza. TYLKO czysty JSON:
+{"A":{"hook":"hook na pierwsze 3 sekundy — konkretny tekst do powiedzenia","acts":[{"title":"Akt 1 — nazwa","description":"co się dzieje"},{"title":"Akt 2","description":"rozwinięcie"},{"title":"Akt 3","description":"kulminacja"},{"title":"Akt 4 — zakończenie","description":"wniosek i CTA"}],"dialog":"Pełny gotowy tekst do czytania min. 200 słów z pauzami [PAUZA] i emfazą [EMFAZA]","cta":"Gotowe wezwanie do działania"},"B":{"hook":"alternatywny hook — inne podejście","acts":[{"title":"Akt 1","description":"inne podejście"},{"title":"Akt 2","description":"inna struktura"},{"title":"Akt 3","description":"twist"},{"title":"Akt 4","description":"mocniejsze zakończenie"}],"dialog":"Alternatywny tekst min. 200 słów inny styl narracji","cta":"Alternatywne CTA"}}
+Persona: ${personaStr}
+Temat: ${topic}
+Platforma: ${platScript}
+Długość: ${length} minut
+Energia: ${energy}/10
+Edu/rozrywka: ${edu}% edukacja`;
+
+  try {
+    const raw = await callClaude(prompt, 1500);
+    scriptData = parseJSON(raw);
+    scriptData._topic = topic;
+    renderScript();
+    endProg('fill-script', 'prog-script', iv, 'status-script', 'Gotowe — 2 warianty A/B');
+    document.getElementById('btn-script-to-live').style.display = 'inline-block';
+  } catch(e) {
+    endProg('fill-script', 'prog-script', iv, 'status-script', 'Błąd — spróbuj ponownie');
+  }
+  btn.disabled = false;
+}
+
+function renderScript() {
+  if (!scriptData) return;
+  ['A','B'].forEach(v => {
+    const s = scriptData[v];
+    if (!s) return;
+    document.getElementById('hook-'+v).textContent = s.hook || '';
+    const actsEl = document.getElementById('acts-'+v);
+    actsEl.innerHTML = '';
+    (s.acts||[]).forEach((a,i) => {
+      const d = document.createElement('div');
+      d.className = 'act-row';
+      d.innerHTML = `<span class="act-n">Akt ${i+1}</span><div class="act-body"><div class="act-t">${a.title||''}</div><div class="act-d">${a.description||''}</div></div>`;
+      actsEl.appendChild(d);
+    });
+    document.getElementById('dialog-'+v).textContent = s.dialog || '';
+    document.getElementById('cta-'+v).textContent = s.cta || '';
+  });
+  document.getElementById('script-output').style.display = 'block';
+}
+
+function switchAB(btn, v) {
+  document.querySelectorAll('#ab-tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('script-pane-A').style.display = v === 'A' ? 'block' : 'none';
+  document.getElementById('script-pane-B').style.display = v === 'B' ? 'block' : 'none';
+}
+
+function scriptToLive() {
+  goPage('live-setup');
+  if (scriptData?._topic) {
+    document.getElementById('live-custom-topic').value = scriptData._topic;
+  }
+}
+
+function useSavedScript() {
+  if (scriptData?._topic) document.getElementById('live-custom-topic').value = scriptData._topic;
+}
+
+function copyEl(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); }
+
+// ── LIVE ──
+async function startLive() {
+  const topic = document.getElementById('live-custom-topic').value.trim() || selectedLiveTopic;
+  if (!topic) { alert('Wybierz lub wpisz temat live\'a.'); return; }
+
+  const btn = document.getElementById('btn-start-live');
+  btn.disabled = true;
+  const personaStr = persona ? JSON.stringify(persona) : 'Energiczny content creator, autentyczny styl';
+  const iv = animProg('fill-live-setup', 'prog-live-setup', ['Generuję strukturę live\'a...', 'Piszę teleprompter...', 'Przygotowuję podpowiedzi AI...', 'Finalizuję...'], 'status-live-setup');
+
+  const prompt = `Jesteś reżyserem live'a. Wygeneruj plan live'a. TYLKO czysty JSON:
+{"topic":"${topic}","acts":[{"title":"Hook i przywitanie","duration_pct":15,"lines":["pierwsze zdanie","drugie zdanie","trzecie zdanie","czwarte zdanie"],"tip":"podpowiedź coachingowa","next_hint":"co omówić dalej"},{"title":"Rozgrzewka","duration_pct":20,"lines":["zdanie 1","zdanie 2","zdanie 3","zdanie 4"],"tip":"podpowiedź","next_hint":"co dalej"},{"title":"Główny content","duration_pct":40,"lines":["zdanie 1","zdanie 2","zdanie 3","zdanie 4","zdanie 5"],"tip":"podpowiedź","next_hint":"co dalej"},{"title":"Q&A i interakcja","duration_pct":15,"lines":["zdanie 1","zdanie 2","zdanie 3"],"tip":"podpowiedź","next_hint":"co dalej"},{"title":"Zakończenie i CTA","duration_pct":10,"lines":["zdanie 1","zdanie 2","zdanie 3"],"tip":"podpowiedź","next_hint":""}],"persona_phrases":["fraza 1","fraza 2","fraza 3","fraza 4","fraza 5","fraza 6"],"opening_tip":"pierwsza podpowiedź na start"}
+Persona: ${personaStr}
+Długość: ${selectedDuration} minut
+Pisz po polsku, naturalnym językiem mówionym.`;
+
+  try {
+    const raw = await callClaude(prompt, 1200);
+    liveScript = parseJSON(raw);
+    clearInterval(iv);
+    initLive(topic, iv);
+  } catch(e) {
+    endProg('fill-live-setup', 'prog-live-setup', iv, 'status-live-setup', 'Błąd — spróbuj ponownie');
+    btn.disabled = false;
+  }
+}
+
+function initLive(topic, iv) {
+  clearInterval(iv);
+  document.getElementById('fill-live-setup').style.width = '100%';
+  goPage('live');
+  document.getElementById('nav-live').classList.add('active');
+  document.getElementById('live-topic-display').textContent = 'Temat: ' + topic;
+  currentActIdx = 0; wordCount = 0; fullTranscript = ''; timerSec = 0; phraseIdx = 0;
+  renderLiveAct();
+  renderActDots();
+  document.getElementById('ai-tip').textContent = liveScript.opening_tip || 'Oddech, uśmiech — zaczynamy!';
+  rotatePhrase();
+  startTimer();
+  document.getElementById('btn-start-live').disabled = false;
+}
+
+function renderLiveAct() {
+  if (!liveScript) return;
+  const act = liveScript.acts[currentActIdx];
+  if (!act) return;
+  document.getElementById('tp-current').textContent = act.lines[0] || '—';
+  const nextWrap = document.getElementById('tp-next');
+  nextWrap.innerHTML = '';
+  act.lines.slice(1, 4).forEach(l => {
+    const d = document.createElement('div');
+    d.className = 'tp-next-line';
+    d.textContent = l;
+    nextWrap.appendChild(d);
+  });
+  document.getElementById('live-act-name').textContent = act.title;
+  document.getElementById('live-act-progress').textContent = (currentActIdx+1)+'/'+liveScript.acts.length;
+  document.getElementById('stat-act').textContent = currentActIdx+1;
+  document.getElementById('live-act-fill').style.width = Math.round(((currentActIdx+1)/liveScript.acts.length)*100)+'%';
+  document.getElementById('ai-tip').textContent = act.tip || '—';
+  document.getElementById('next-hint').textContent = act.next_hint || '—';
+  renderActDots();
+}
+
+function renderActDots() {
+  const wrap = document.getElementById('live-act-dots');
+  wrap.innerHTML = '';
+  if (!liveScript) return;
+  liveScript.acts.forEach((a, i) => {
+    const d = document.createElement('div');
+    d.className = 'act-dot' + (i < currentActIdx ? ' done' : i === currentActIdx ? ' active' : '');
+    wrap.appendChild(d);
+  });
+}
+
+function nextAct() { if (liveScript && currentActIdx < liveScript.acts.length-1) { currentActIdx++; renderLiveAct(); } }
+function prevAct() { if (currentActIdx > 0) { currentActIdx--; renderLiveAct(); } }
+
+function rotatePhrase() {
+  if (!liveScript?.persona_phrases) return;
+  document.getElementById('persona-phrase').textContent = '"' + liveScript.persona_phrases[phraseIdx % liveScript.persona_phrases.length] + '"';
+  phraseIdx++;
+  setTimeout(rotatePhrase, 12000);
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerSec++;
+    const m = Math.floor(timerSec/60).toString().padStart(2,'0');
+    const s = (timerSec%60).toString().padStart(2,'0');
+    document.getElementById('live-timer').textContent = m+':'+s;
+  }, 1000);
+}
+
+function toggleMic() { micOn ? stopMic() : startMic(); }
+
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { document.getElementById('transcript-box').textContent = 'Twoja przeglądarka nie obsługuje Web Speech API. Użyj Chrome.'; return; }
+  recognition = new SR();
+  recognition.lang = 'pl-PL';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.onresult = (e) => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t; else interim += t;
+    }
+    if (final) {
+      fullTranscript += ' ' + final;
+      wordCount += final.trim().split(/\s+/).length;
+      document.getElementById('stat-words').textContent = wordCount;
+      if (!tipCooldown && fullTranscript.length - lastTipTranscript.length > 80) {
+        lastTipTranscript = fullTranscript;
+        getContextualTip(final);
+      }
+    }
+    document.getElementById('transcript-box').textContent = (fullTranscript.slice(-200) + ' ' + interim).trim() || '—';
+  };
+  recognition.onerror = () => stopMic();
+  recognition.onend = () => { if (micOn) recognition.start(); };
+  recognition.start();
+  micOn = true;
+  document.getElementById('mic-btn').textContent = 'Mic wł.';
+  document.getElementById('mic-dot').classList.add('on');
+  document.getElementById('mic-lbl').textContent = 'Nasłuchuję...';
+  startWave();
+}
+
+function stopMic() {
+  if (recognition) { recognition.stop(); recognition = null; }
+  micOn = false;
+  document.getElementById('mic-btn').textContent = 'Mic wył.';
+  document.getElementById('mic-dot').classList.remove('on');
+  document.getElementById('mic-lbl').textContent = 'Mikrofon wyłączony';
+  stopWave();
+}
+
+function startWave() {
+  const bars = document.querySelectorAll('.wave-bar');
+  waveInterval = setInterval(() => {
+    bars.forEach(b => { b.style.height = (micOn ? Math.random()*18+3 : 3) + 'px'; });
+  }, 110);
+}
+function stopWave() { clearInterval(waveInterval); document.querySelectorAll('.wave-bar').forEach(b => b.style.height='3px'); }
+
+async function getContextualTip(recentText) {
+  tipCooldown = true;
+  setTimeout(() => tipCooldown = false, 15000);
+  const act = liveScript?.acts[currentActIdx];
+  const personaStr = persona ? `Persona: ${persona.archetype}. Frazy: ${(persona.signature_phrases||[]).slice(0,3).join(', ')}.` : '';
+  const prompt = `Jesteś live coachem. Creator powiedział: "${recentText.slice(0,250)}". Akt: "${act?.title||''}". ${personaStr} Napisz 1 krótką podpowiedź (max 25 słów) co teraz zrobić. Po polsku, bez wstępów.`;
+  try {
+    const raw = await callClaude(prompt, 80);
+    if (raw.trim()) document.getElementById('ai-tip').textContent = raw.trim();
+  } catch(e) {}
+}
+
+async function getNewTip() {
+  const act = liveScript?.acts[currentActIdx];
+  const personaStr = persona ? `Persona: ${persona.archetype}. Style: ${persona.voice}.` : '';
+  document.getElementById('ai-tip').textContent = 'Generuję podpowiedź...';
+  const prompt = `Jesteś live coachem. Temat live'a: "${liveScript?.topic}". Akt: "${act?.title}". Transkrypt: "${fullTranscript.slice(-400)}". ${personaStr} Napisz 1 konkretną podpowiedź (max 30 słów). Po polsku, bez wstępów.`;
+  try {
+    const raw = await callClaude(prompt, 80);
+    document.getElementById('ai-tip').textContent = raw.trim() || '—';
+  } catch(e) { document.getElementById('ai-tip').textContent = 'Błąd — spróbuj ponownie.'; }
+}
+
+async function endLive() {
+  stopMic(); clearInterval(timerInterval);
+  const mins = Math.floor(timerSec/60), secs = timerSec%60;
+  goPage('summary');
+
+  const personaStr = persona ? JSON.stringify(persona) : 'brak';
+  const prompt = `Creator skończył live. Temat: ${liveScript?.topic}. Czas: ${mins}m ${secs}s. Słów: ${wordCount}. Transkrypt: "${fullTranscript.slice(0,600)||'(brak)'}". Persona: ${personaStr}.
+TYLKO czysty JSON: {"ocena":"ogólna ocena 1-2 zdania","mocne":["mocna strona 1","mocna strona 2","mocna strona 3"],"do_poprawy":["poprawa 1","poprawa 2"],"nastepnym_razem":"1 konkretna rada","temat_nastepny":"propozycja tematu"}`;
+
+  document.getElementById('sum-grid').innerHTML = '<div class="sum-block full"><div class="sum-lbl">Analizuję live...</div><div class="prog-wrap"><div class="prog-fill" style="width:60%;background:var(--accent)"></div></div></div>';
+
+  try {
+    const raw = await callClaude(prompt, 400);
+    const sum = parseJSON(raw);
+    if (sum && persona) {
+      const liveAnalysis = { title: `Live: ${liveScript?.topic}`, tone: sum.ocena, strengths: sum.mocne || [], audience: persona.audience, topics: [liveScript?.topic, sum.temat_nastepny].filter(Boolean), platform: 'Live' };
+      analyses.push(liveAnalysis);
+      renderAnalysesChips();
+      buildPersona(true);
+    }
+    document.getElementById('sum-grid').innerHTML = `
+      <div class="sum-block full"><div class="sum-lbl">Ocena live'a</div><div class="sum-val">${sum.ocena}</div></div>
+      <div class="sum-block"><div class="sum-lbl">Czas</div><div class="sum-val" style="font-size:20px;font-family:var(--mono);color:var(--accent)">${mins}m ${secs}s</div></div>
+      <div class="sum-block"><div class="sum-lbl">Słów powiedziano</div><div class="sum-val" style="font-size:20px;font-family:var(--mono);color:var(--accent)">${wordCount}</div></div>
+      <div class="sum-block"><div class="sum-lbl">Co poszło dobrze</div><div class="sum-val">${(sum.mocne||[]).map(m=>'✓ '+m).join('<br>')}</div></div>
+      <div class="sum-block"><div class="sum-lbl">Do poprawy</div><div class="sum-val" style="color:var(--red)">${(sum.do_poprawy||[]).map(m=>'✕ '+m).join('<br>')}</div></div>
+      <div class="sum-block full"><div class="sum-lbl">Na następny live</div><div class="sum-val">${sum.nastepnym_razem}</div></div>
+      <div class="sum-block full"><div class="sum-lbl">Propozycja kolejnego tematu</div><div class="sum-val" style="color:var(--accent);font-weight:500">${sum.temat_nastepny}</div></div>`;
+  } catch(e) {
+    document.getElementById('sum-grid').innerHTML = `<div class="sum-block full"><div class="sum-lbl">Czas live'a</div><div class="sum-val">${mins}m ${secs}s | ${wordCount} słów</div></div>`;
+  }
+}
+</script>
+</body>
+</html>

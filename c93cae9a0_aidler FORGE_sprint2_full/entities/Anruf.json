@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "properties": {
+    "anrufer_name": {
+      "type": "string"
+    },
+    "anrufer_telefon": {
+      "type": "string"
+    },
+    "dauer_sekunden": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Angenommen",
+        "Verpasst",
+        "Weitergeleitet"
+      ]
+    },
+    "ergebnis": {
+      "type": "string",
+      "enum": [
+        "Termin vereinbart",
+        "Information gegeben",
+        "R\u00fcckruf gew\u00fcnscht",
+        "Kein Interesse",
+        "Sonstiges"
+      ]
+    },
+    "transkript": {
+      "type": "string"
+    },
+    "termin_datum": {
+      "type": "string"
+    },
+    "notizen": {
+      "type": "string"
+    },
+    "agent_antwort": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Anruf"
+}

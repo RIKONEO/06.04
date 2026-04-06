@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiDLER Mission Control v4</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; margin: 0; }
+    .page { display: none; }
+    .page.active { display: block; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .animate-pulse { animation: pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+    .nav-btn { color: #71717a; }
+    .nav-btn:hover { color: #d4d4d8; }
+    .nav-btn.active-nav { background: rgba(255,255,255,0.1); color: #fff; }
+    textarea:focus, input:focus, select:focus { outline: none; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav style="border-bottom:1px solid rgba(255,255,255,0.05);background:rgba(0,0,0,0.7)" class="sticky top-0 z-50 px-4 py-3 flex items-center justify-between backdrop-blur">
+  <div class="flex items-center gap-3">
+    <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+    <span class="text-green-400 font-mono text-sm font-bold tracking-widest">AiDLER</span>
+    <span class="text-zinc-600 text-xs font-mono hidden sm:block">MISSION CONTROL v4</span>
+  </div>
+  <div class="flex items-center gap-1 flex-wrap">
+    <button onclick="showPage('command')" data-page="command" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">🏠 Home</button>
+    <button onclick="showPage('factory')" data-page="factory" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">🏭 Factory</button>
+    <button onclick="showPage('agents')" data-page="agents" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">🤖 Agents</button>
+    <button onclick="showPage('missions')" data-page="missions" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">🎯 Missions</button>
+    <button onclick="showPage('apps')" data-page="apps" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">📦 Apps</button>
+    <button onclick="showPage('leads')" data-page="leads" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">💼 Leads</button>
+    <button onclick="showPage('prompts')" data-page="prompts" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">✍️ Prompts</button>
+    <button onclick="showPage('feed')" data-page="feed" class="nav-btn px-2 py-1.5 rounded-lg text-xs font-mono transition-colors">📥 Feed</button>
+  </div>
+  <div id="clock" class="text-zinc-500 font-mono text-xs hidden md:block"></div>
+</nav>
+<!-- DATA PERSISTENCE BAR -->
+<div style="background:rgba(34,197,94,0.07);border-bottom:1px solid rgba(34,197,94,0.15)" class="px-4 py-2 flex items-center justify-between gap-3 flex-wrap">
+  <div class="flex items-center gap-2">
+    <div class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>
+    <span id="data-status" class="text-green-400 font-mono text-xs">Dane: domyślne</span>
+  </div>
+  <div class="flex items-center gap-2 flex-wrap">
+    <span class="text-zinc-600 text-xs font-mono hidden sm:block">Zapisano: <span id="last-saved">—</span></span>
+    <button onclick="exportJSON()" class="px-3 py-1 rounded text-xs font-mono font-bold bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30">💾 Eksportuj JSON</button>
+    <label class="px-3 py-1 rounded text-xs font-mono font-bold bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 border border-blue-500/30 cursor-pointer">📂 Importuj JSON<input type="file" id="import-file" accept=".json" onchange="importJSON(event)" class="hidden"/></label>
+    <button onclick="if(confirm('Reset do danych domyślnych?')){resetToDefaults()}" class="px-3 py-1 rounded text-xs font-mono text-zinc-600 hover:text-red-400" title="Reset">↺ Reset</button>
+  </div>
+</div>
+
+<!-- ============ HOME ============ -->
+<div id="page-command" class="page active p-6">
+  <div class="mb-8">
+    <h1 class="text-4xl font-black text-white mb-1">Witaj, <span class="text-green-400">Rikardo</span> 👋</h1>
+    <p class="text-zinc-500 text-sm">AiDLER Mission Control — pełny obraz Twojej fabryki AI.</p>
+  </div>
+  <!-- KPI -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div style="background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.2)" class="rounded-xl p-4">
+      <div class="text-zinc-500 text-xs font-mono mb-2">PLIKI W FABRYCE</div>
+      <div class="text-3xl font-black text-green-400">497</div>
+      <div class="text-zinc-600 text-xs">6 kategorii</div>
+    </div>
+    <div style="background:rgba(249,115,22,0.05);border:1px solid rgba(249,115,22,0.2)" class="rounded-xl p-4">
+      <div class="text-zinc-500 text-xs font-mono mb-2">APPS LIVE</div>
+      <div class="text-3xl font-black text-orange-400">20+</div>
+      <div class="text-zinc-600 text-xs">na base44.app</div>
+    </div>
+    <div style="background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.2)" class="rounded-xl p-4">
+      <div class="text-zinc-500 text-xs font-mono mb-2">DEMO SITES</div>
+      <div class="text-3xl font-black text-blue-400">27</div>
+      <div class="text-zinc-600 text-xs">firm Flensburg</div>
+    </div>
+    <div style="background:rgba(234,179,8,0.05);border:1px solid rgba(234,179,8,0.2)" class="rounded-xl p-4">
+      <div class="text-zinc-500 text-xs font-mono mb-2">MRR TARGET</div>
+      <div class="text-3xl font-black text-yellow-400">€1M</div>
+      <div class="text-zinc-600 text-xs">12 miesięcy</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-4">
+      <!-- Today priorities -->
+      <div style="background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.2)" class="rounded-xl p-5">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></div>
+          <h2 class="font-bold text-white">🔴 DZIŚ — Priorytety Rikardo</h2>
+        </div>
+        <div class="space-y-2">
+          <div class="flex gap-3 p-2 rounded-lg" style="background:rgba(255,255,255,0.03)">
+            <span class="text-red-400 text-sm">1.</span>
+            <div><div class="text-white text-sm font-medium">Zadzwoń: Kleintierpraxis Weiche</div><div class="text-zinc-500 text-xs">Najwyższy lead — 2.448€/rok · Demo gotowe · CallSheet dostępny</div></div>
+          </div>
+          <div class="flex gap-3 p-2 rounded-lg" style="background:rgba(255,255,255,0.03)">
+            <span class="text-red-400 text-sm">2.</span>
+            <div><div class="text-white text-sm font-medium">WhatsApp: Elite Aesthetik + renailssance</div><div class="text-zinc-500 text-xs">5 min · DemoSender w Hunter App · Link demo gotowy</div></div>
+          </div>
+          <div class="flex gap-3 p-2 rounded-lg" style="background:rgba(255,255,255,0.03)">
+            <span class="text-red-400 text-sm">3.</span>
+            <div><div class="text-white text-sm font-medium">BAFA Berater — rejestracja</div><div class="text-zinc-500 text-xs">30 min · bafa.de · Instant argument sprzedażowy: "50% dotacji"</div></div>
+          </div>
+          <div class="flex gap-3 p-2 rounded-lg" style="background:rgba(255,255,255,0.03)">
+            <span class="text-red-400 text-sm">4.</span>
+            <div><div class="text-white text-sm font-medium">LinkedIn Post #1 — wrzuć jutro rano 8:00</div><div class="text-zinc-500 text-xs">Gotowy w LINKEDIN_4WEEKS_PLAN.md · Tyg 1 — Problem post</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Factory summary -->
+      <div style="border:1px solid rgba(255,255,255,0.07)" class="rounded-xl p-5 bg-zinc-900/40">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-white">🏭 Factory Output — Co zbudowały boty</h2>
+          <button onclick="showPage('factory')" class="text-xs text-zinc-500 hover:text-zinc-300 font-mono">Pełny raport →</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold text-lg">8</div><div class="text-zinc-500 text-xs">SaaS produkty pełne</div></div>
+          <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-blue-400 font-bold text-lg">15</div><div class="text-zinc-500 text-xs">SaaS tools dodatkowe</div></div>
+          <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-green-400 font-bold text-lg">27</div><div class="text-zinc-500 text-xs">Demo sites Flensburg</div></div>
+          <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-purple-400 font-bold text-lg">34</div><div class="text-zinc-500 text-xs">Strony live base44</div></div>
+          <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-yellow-400 font-bold text-lg">55+</div><div class="text-zinc-500 text-xs">Dokumenty DOCX/MD</div></div>
+          <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-red-400 font-bold text-lg">4</div><div class="text-zinc-500 text-xs">Backend functions</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <!-- Nav -->
+      <div style="border:1px solid rgba(255,255,255,0.07)" class="rounded-xl p-5 bg-zinc-900/40">
+        <h2 class="font-bold text-white mb-4">Nawigacja</h2>
+        <div class="space-y-1.5">
+          <button onclick="showPage('factory')" class="flex items-center gap-3 p-2.5 rounded-lg w-full text-left hover:bg-white/5 transition-colors"><span>🏭</span><span class="text-sm text-zinc-300">Factory Report</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('agents')" class="flex items-center gap-3 p-2.5 rounded-lg w-full text-left hover:bg-white/5 transition-colors"><span>🤖</span><span class="text-sm text-zinc-300">Agent Hub</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('missions')" class="flex items-center gap-3 p-2.5 rounded-lg w-full text-left hover:bg-white/5 transition-colors"><span>🎯</span><span class="text-sm text-zinc-300">Mission Board</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('apps')" class="flex items-center gap-3 p-2.5 rounded-lg w-full text-left hover:bg-white/5 transition-colors"><span>📦</span><span class="text-sm text-zinc-300">App Registry</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('leads')" class="flex items-center gap-3 p-2.5 rounded-lg w-full text-left hover:bg-white/5 transition-colors"><span>💼</span><span class="text-sm text-zinc-300">Leady Flensburg</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('prompts')" class="flex items-center gap-3 p-2.5 rounded-lg w-full text-left hover:bg-white/5 transition-colors"><span>✍️</span><span class="text-sm text-zinc-300">Prompt Library</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('feed')" class="flex items-center gap-3 p-2.5 rounded-lg w-full text-left hover:bg-white/5 transition-colors"><span>📥</span><span class="text-sm text-zinc-300">Feed Handoff</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+        </div>
+      </div>
+      <!-- Quick links -->
+      <div style="border:1px solid rgba(255,255,255,0.07)" class="rounded-xl p-5 bg-zinc-900/40">
+        <h2 class="font-bold text-white mb-3">Quick Links</h2>
+        <div class="space-y-1">
+          <a href="https://hunter-app-e9452e8c.base44.app" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-white/5 group"><span>🎯</span><span class="text-xs font-mono text-red-400 group-hover:underline">HUNTER — CRM + Outreach</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://forge-app-f07e0e8a.base44.app" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-white/5 group"><span>🏗️</span><span class="text-xs font-mono text-orange-400 group-hover:underline">FORGE — Apps</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://nexus-app-0124f2a6.base44.app" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-white/5 group"><span>📈</span><span class="text-xs font-mono text-blue-400 group-hover:underline">NEXUS — Revenue</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://neo-app-2bc50c68.base44.app" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-white/5 group"><span>🚀</span><span class="text-xs font-mono text-green-400 group-hover:underline">NEO — CRM Dashboard</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FACTORY REPORT ============ -->
+<div id="page-factory" class="page p-6">
+  <div class="mb-8">
+    <div class="flex items-center gap-3 mb-1"><div class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></div><span class="text-yellow-400 font-mono text-xs tracking-widest">FACTORY REPORT · 6 Kwiecień 2026</span></div>
+    <h1 class="text-3xl font-bold text-white">Co zbudowała fabryka AI</h1>
+    <p class="text-zinc-500 text-sm mt-1">497 plików · 6 faz · 4 agenty · 1 cel: €1M</p>
+  </div>
+
+  <!-- Timeline fazowy -->
+  <div class="space-y-4 mb-8">
+
+    <!-- FAZA 1 -->
+    <div style="border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.04)" class="rounded-xl p-5">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center text-red-400 font-bold text-sm">1</div>
+        <div><div class="font-bold text-white">Research Lokalny Flensburg</div><div class="text-zinc-500 text-xs font-mono">30 Marzec 2026 · Agent: NEO</div></div>
+        <div class="ml-auto text-xs px-2 py-1 rounded bg-green-500/20 text-green-400 font-mono">✓ DONE</div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-white font-bold">23 leady</div><div class="text-zinc-500 text-xs">zidentyfikowane w Google Maps</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-white font-bold">23 oferty DOCX</div><div class="text-zinc-500 text-xs">spersonalizowane per firma</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-white font-bold">27 demo sites</div><div class="text-zinc-500 text-xs">Home.jsx + Booking.jsx per firma</div></div>
+      </div>
+      <details class="text-xs">
+        <summary class="text-zinc-500 cursor-pointer hover:text-zinc-300 font-mono">Pokaż pliki →</summary>
+        <div class="mt-2 grid grid-cols-2 md:grid-cols-4 gap-1 font-mono text-zinc-500">
+          <span>demos/elite_aesthetik/</span><span>demos/kleintierpraxis_weiche/</span><span>demos/physio_gartenstadt/</span><span>demos/renailssance/</span>
+          <span>demos/hundesalon_kurz/</span><span>demos/yogaschule_flensburg/</span><span>demos/wimpern_ekstase/</span><span>demos/friseur_istanbul/</span>
+          <span>demos/autoelektrik_petersen/</span><span>demos/physio_klink/</span><span>demos/physio_langecker/</span><span>demos/physio_rudi_meyer/</span>
+          <span>+15 więcej...</span>
+        </div>
+      </details>
+    </div>
+
+    <!-- FAZA 2 -->
+    <div style="border:1px solid rgba(249,115,22,0.3);background:rgba(249,115,22,0.04)" class="rounded-xl p-5">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center text-orange-400 font-bold text-sm">2</div>
+        <div><div class="font-bold text-white">AiDLER SaaS Portfolio</div><div class="text-zinc-500 text-xs font-mono">30 Marz — 5 Kwiecień · Agent: FORGE</div></div>
+        <div class="ml-auto text-xs px-2 py-1 rounded bg-green-500/20 text-green-400 font-mono">✓ DONE</div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">HandwerkPro</div><div class="text-zinc-500 text-xs">Jobber DE · 5 stron</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">TherapieBüro</div><div class="text-zinc-500 text-xs">Gabinety · 5 stron</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">SprachAgent</div><div class="text-zinc-500 text-xs">AI telefon · 5 stron</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">BewertungsKI</div><div class="text-zinc-500 text-xs">Google reviews · 4 str</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">AngebotGPT</div><div class="text-zinc-500 text-xs">Generator ofert</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">FotografenBüro</div><div class="text-zinc-500 text-xs">CRM fotografów</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">FreelancerBüro</div><div class="text-zinc-500 text-xs">Freelancer tools</div></div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)"><div class="text-orange-400 font-bold">InhaltAI</div><div class="text-zinc-500 text-xs">Content studio</div></div>
+      </div>
+      <div class="text-zinc-600 text-xs font-mono">+ 15 dodatkowych SaaS tools (saas_apps/): AI Twin, CompetitorWatch, DealScoreAI, InvoiceWhisperer, MeetingROI, ProposalEngine, TenderHunter, ComplianceBot, RegWatch, GutachtenGPT, MenuAI...</div>
+    </div>
+
+    <!-- FAZA 3 -->
+    <div style="border:1px solid rgba(34,197,94,0.3);background:rgba(34,197,94,0.04)" class="rounded-xl p-5">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 font-bold text-sm">3</div>
+        <div><div class="font-bold text-white">CRM i Base44 Live App</div><div class="text-zinc-500 text-xs font-mono">5–6 Kwiecień · Agent: NEO + HUNTER</div></div>
+        <div class="ml-auto text-xs px-2 py-1 rounded bg-green-500/20 text-green-400 font-mono">✓ LIVE</div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+        <div>
+          <div class="text-xs text-zinc-400 font-mono mb-2">BASE44 LIVE APPS:</div>
+          <div class="space-y-1 text-xs">
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">neo-app (CRM + 34 strony)</span></div>
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">hunter-app (Outreach Tracker · 7 stron)</span></div>
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">forge-app (HandwerkPro + SprachAgent · 12 stron)</span></div>
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">nexus-app (Revenue Tracker + Angebote)</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="text-xs text-zinc-400 font-mono mb-2">MASTER PACK DOKUMENTY:</div>
+          <div class="space-y-1 text-xs">
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">Go-To-Market Strategia</span></div>
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">Sales Playbook DE</span></div>
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">Cold Email Sequences (24 emaile × 3 kroki)</span></div>
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">17 Produktblatt DOCX (per produkt)</span></div>
+            <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-300">CallSheet + Einwand Master (40+ obiekcji)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAZA 4+5 -->
+    <div style="border:1px solid rgba(139,92,246,0.3);background:rgba(139,92,246,0.04)" class="rounded-xl p-5">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center text-purple-400 font-bold text-sm">4</div>
+        <div><div class="font-bold text-white">Creator Studio AI + Video Intelligence</div><div class="text-zinc-500 text-xs font-mono">5–6 Kwiecień · Agent: NEO</div></div>
+        <div class="ml-auto text-xs px-2 py-1 rounded bg-green-500/20 text-green-400 font-mono">✓ LIVE</div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)">
+          <div class="text-purple-400 font-bold mb-1">Creator Studio AI (100KB+ kodu)</div>
+          <div class="text-zinc-500 space-y-0.5">
+            <div>• Analyze: transkrypt → Speech DNA + Camera DNA</div>
+            <div>• Persona: AI persona z wielu analiz</div>
+            <div>• Script: 2 warianty scenariusza w Twoim stylu</div>
+            <div>• Record: live coaching podczas nagrywania</div>
+            <div>• Whisper: transkrypcja głosu OpenAI</div>
+          </div>
+        </div>
+        <div class="rounded-lg p-3" style="background:rgba(255,255,255,0.04)">
+          <div class="text-purple-400 font-bold mb-1">Backend Functions (Deno)</div>
+          <div class="text-zinc-500 space-y-0.5">
+            <div>• creatorAI.ts — 8 akcji AI (GPT-4o + Claude)</div>
+            <div>• analyzeVideo.ts — Google Cloud Video Intel</div>
+            <div>• aiProxy.ts — general AI proxy</div>
+            <div>• publishAllPages.ts — admin script</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Co zostało -->
+    <div style="border:1px solid rgba(234,179,8,0.3);background:rgba(234,179,8,0.04)" class="rounded-xl p-5">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-400 font-bold text-sm">!</div>
+        <div><div class="font-bold text-white">Zostało do zrobienia</div><div class="text-zinc-500 text-xs font-mono">Sprint 3 — wymagane klucze API</div></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+        <div class="flex gap-2 p-2 rounded" style="background:rgba(255,255,255,0.03)"><span class="text-red-400">○</span><span class="text-zinc-300"><strong class="text-white">Stripe</strong> — STRIPE_SECRET_KEY · przyciski "Kup" w Pricing Calculator</span></div>
+        <div class="flex gap-2 p-2 rounded" style="background:rgba(255,255,255,0.03)"><span class="text-red-400">○</span><span class="text-zinc-300"><strong class="text-white">Email</strong> — SENDGRID_API_KEY · notyfikacje po formularzu</span></div>
+        <div class="flex gap-2 p-2 rounded" style="background:rgba(255,255,255,0.03)"><span class="text-yellow-400">○</span><span class="text-zinc-300"><strong class="text-white">PDF export</strong> — faktury HandwerkPro</span></div>
+        <div class="flex gap-2 p-2 rounded" style="background:rgba(255,255,255,0.03)"><span class="text-yellow-400">○</span><span class="text-zinc-300"><strong class="text-white">Google Calendar</strong> — integracja SprachAgent</span></div>
+        <div class="flex gap-2 p-2 rounded" style="background:rgba(255,255,255,0.03)"><span class="text-yellow-400">○</span><span class="text-zinc-300"><strong class="text-white">LinkedIn auto-post</strong> — scheduler z Base44</span></div>
+        <div class="flex gap-2 p-2 rounded" style="background:rgba(255,255,255,0.03)"><span class="text-yellow-400">○</span><span class="text-zinc-300"><strong class="text-white">Invoice PDF</strong> — generator dla RevenueEntry</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ AGENTS ============ -->
+<div id="page-agents" class="page p-6">
+  <div class="mb-6"><div class="flex items-center gap-2 mb-1"><div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div><span class="text-green-400 font-mono text-xs">AGENT HUB</span></div><h1 class="text-3xl font-bold text-white">4 Agenty AiDLER</h1></div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="agent-cards"></div>
+</div>
+
+<!-- ============ MISSIONS ============ -->
+<div id="page-missions" class="page p-6">
+  <div class="flex items-start justify-between mb-6">
+    <div><div class="flex items-center gap-2 mb-1"><div class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></div><span class="text-blue-400 font-mono text-xs">MISSION BOARD</span></div><h1 class="text-3xl font-bold text-white">Mission Board</h1></div>
+    <button onclick="toggleForm('mission-form')" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg">+ Nowa Misja</button>
+  </div>
+  <div id="mission-form" class="hidden mb-5 rounded-xl p-5" style="border:1px solid rgba(59,130,246,0.3);background:rgba(59,130,246,0.05)">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 font-mono block mb-1">TYTUŁ</label><input id="m-title" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="Sprint 3 — ..."/></div>
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 font-mono block mb-1">OPIS</label><textarea id="m-desc" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white resize-none" rows="2"></textarea></div>
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">AGENT</label><select id="m-agent" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white"><option>FORGE</option><option>HUNTER</option><option>NEXUS</option><option>NEO CAPITAN</option></select></div>
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">PRIORYTET</label><select id="m-priority" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white"><option value="critical">🔴 Critical</option><option value="high">🟠 High</option><option value="medium" selected>🟡 Medium</option><option value="low">⚪ Low</option></select></div>
+      <div class="md:col-span-2 flex gap-2">
+        <button onclick="addMission()" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg">Dodaj</button>
+        <button onclick="toggleForm('mission-form')" class="px-4 py-2 bg-zinc-700 text-white text-sm rounded-lg">Anuluj</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="kanban-board"></div>
+</div>
+
+<!-- ============ APPS ============ -->
+<div id="page-apps" class="page p-6">
+  <div class="flex items-start justify-between mb-6">
+    <div><div class="flex items-center gap-2 mb-1"><div class="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></div><span class="text-orange-400 font-mono text-xs">APP REGISTRY</span></div><h1 class="text-3xl font-bold text-white">App Registry</h1></div>
+    <button onclick="toggleForm('app-form')" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-lg">+ Dodaj App</button>
+  </div>
+  <div id="app-form" class="hidden mb-5 rounded-xl p-5" style="border:1px solid rgba(249,115,22,0.3);background:rgba(249,115,22,0.05)">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">NAZWA</label><input id="a-name" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="np. BewertungsKI"/></div>
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">URL</label><input id="a-url" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="https://..."/></div>
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">AGENT</label><select id="a-agent" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white"><option>FORGE</option><option>HUNTER</option><option>NEXUS</option><option>NEO CAPITAN</option></select></div>
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">KATEGORIA</label><select id="a-cat" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white"><option>SaaS</option><option>Sales</option><option>Finance</option><option>Demo</option><option>Internal</option></select></div>
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 font-mono block mb-1">OPIS</label><input id="a-desc" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="Co robi ta aplikacja?"/></div>
+      <div class="md:col-span-2 flex gap-2">
+        <button onclick="addApp()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-lg">Dodaj</button>
+        <button onclick="toggleForm('app-form')" class="px-4 py-2 bg-zinc-700 text-white text-sm rounded-lg">Anuluj</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="app-cards"></div>
+</div>
+
+<!-- ============ LEADS ============ -->
+<div id="page-leads" class="page p-6">
+  <div class="mb-6"><div class="flex items-center gap-2 mb-1"><div class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></div><span class="text-red-400 font-mono text-xs">TARGET LIST · Flensburg</span></div><h1 class="text-3xl font-bold text-white">Leady Flensburg</h1><p class="text-zinc-500 text-sm mt-1">15 zakwalifikowanych firm · Tier 1 + Tier 2</p></div>
+
+  <div class="mb-4 flex gap-2 flex-wrap">
+    <button onclick="filterLeads('all')" id="lf-all" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-white/10 text-white border border-white/20">Wszystkie (15)</button>
+    <button onclick="filterLeads('tier1')" id="lf-tier1" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-white/5 text-zinc-500 border border-transparent">🔥 Tier 1 (7)</button>
+    <button onclick="filterLeads('tier2')" id="lf-tier2" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-white/5 text-zinc-500 border border-transparent">⭐ Tier 2 (8)</button>
+  </div>
+
+  <div class="space-y-2" id="lead-list"></div>
+</div>
+
+<!-- ============ PROMPTS ============ -->
+<div id="page-prompts" class="page p-6">
+  <div class="flex items-start justify-between mb-6">
+    <div><div class="flex items-center gap-2 mb-1"><div class="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></div><span class="text-purple-400 font-mono text-xs">PROMPT LIBRARY</span></div><h1 class="text-3xl font-bold text-white">Prompt Library</h1></div>
+    <button onclick="toggleForm('prompt-form')" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold rounded-lg">+ Nowy Prompt</button>
+  </div>
+  <div id="prompt-form" class="hidden mb-5 rounded-xl p-5" style="border:1px solid rgba(139,92,246,0.3);background:rgba(139,92,246,0.05)">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 font-mono block mb-1">TYTUŁ</label><input id="p-title" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="np. FORGE Sprint 3"/></div>
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">AGENT</label><select id="p-agent" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white"><option>FORGE</option><option>HUNTER</option><option>NEXUS</option><option>NEO CAPITAN</option></select></div>
+      <div><label class="text-xs text-zinc-400 font-mono block mb-1">SPRINT</label><input id="p-sprint" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="Sprint 3"/></div>
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 font-mono block mb-1">TREŚĆ</label><textarea id="p-content" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white resize-none font-mono" rows="8" placeholder="Wklej gigaprompt..."></textarea></div>
+      <div class="md:col-span-2 flex gap-2">
+        <button onclick="addPrompt()" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold rounded-lg">Zapisz</button>
+        <button onclick="toggleForm('prompt-form')" class="px-4 py-2 bg-zinc-700 text-white text-sm rounded-lg">Anuluj</button>
+      </div>
+    </div>
+  </div>
+  <div id="prompt-filter" class="flex gap-2 mb-5 flex-wrap"></div>
+  <div id="prompt-cards" class="space-y-3"></div>
+</div>
+
+<!-- ============ FEED HANDOFF ============ -->
+<div id="page-feed" class="page p-6">
+  <div class="mb-6">
+    <div class="flex items-center gap-2 mb-1"><div class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></div><span class="text-cyan-400 font-mono text-xs">HANDOFF FEED</span></div>
+    <h1 class="text-3xl font-bold text-white">Feed Handoffa</h1>
+    <p class="text-zinc-500 text-sm mt-1">Wrzuć tu raport od agenta → Mission Control go przetworzy i skategoryzuje</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Input -->
+    <div style="border:1px solid rgba(6,182,212,0.3);background:rgba(6,182,212,0.04)" class="rounded-xl p-5">
+      <h3 class="font-bold text-white mb-4">📥 Wklej Handoff od Agenta</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-zinc-400 font-mono block mb-1">AGENT</label>
+          <select id="feed-agent" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option>FORGE</option><option>HUNTER</option><option>NEXUS</option><option>NEO CAPITAN</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 font-mono block mb-1">SPRINT / SESJA</label>
+          <input id="feed-sprint" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="Sprint 3 / 7 Kwiecień 2026"/>
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 font-mono block mb-1">TREŚĆ RAPORTU / HANDOFF</label>
+          <textarea id="feed-content" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white resize-none font-mono" rows="12" placeholder="Wklej tu cały raport końcowy, handoff document lub output agenta...&#10;&#10;Mission Control zapisze go z datą i kategorią, żebyś mógł wrócić i sprawdzić co zostało zrobione."></textarea>
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 font-mono block mb-1">TAGI (opcjonalne)</label>
+          <input id="feed-tags" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" placeholder="build,sales,documents,live"/>
+        </div>
+        <button onclick="saveFeed()" class="w-full px-4 py-2.5 bg-cyan-500 hover:bg-cyan-600 text-white text-sm font-semibold rounded-lg transition-colors">
+          📥 Zapisz do Mission Control
+        </button>
+      </div>
+    </div>
+
+    <!-- Feed log -->
+    <div style="border:1px solid rgba(255,255,255,0.07)" class="rounded-xl p-5 bg-zinc-900/40">
+      <h3 class="font-bold text-white mb-4">📋 Historia Handoffów</h3>
+      <div class="space-y-3" id="feed-log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const AGENTS = [
+  { id:1, name:"FORGE", role:"Chief Product & Tech Officer", emoji:"🏗️", color:"#f97316", status:"idle",
+    description:"Full-stack builder. Sprint 1: PricingCalculator + MissionDashboard + CRMLite. Sprint 2: HandwerkPro (5 str) + SprachAgent (4 str) wdrożone live.",
+    app_url:"https://forge-app-f07e0e8a.base44.app", app_name:"FORGE Apps",
+    last_activity:"Sprint 2 zakończony — HandwerkPro + SprachAgent live",
+    done:2, queued:1, running:0,
+    next:["Stripe integration — STRIPE_SECRET_KEY needed","Email notyfikacje — SENDGRID_API_KEY needed","PDF export dla faktur HandwerkPro"]
+  },
+  { id:2, name:"HUNTER", role:"Chief Sales Officer", emoji:"🎯", color:"#ef4444", status:"idle",
+    description:"Maszyna sprzedażowa. 24 leady A-priority w bazie. 24 email templates. DemoSender, CallSheet, WeeklyReport. 12 dokumentów sprzedażowych DE.",
+    app_url:"https://hunter-app-e9452e8c.base44.app", app_name:"HUNTER Outreach",
+    last_activity:"Sprint 1 done — 7 stron live + 12 docs · Top lead: Kleintierpraxis 2.448€/rok",
+    done:1, queued:1, running:0,
+    next:["Wyślij WhatsApp do Top 5 leadów (DemoSender)","Zadzwoń: Kleintierpraxis Weiche","Email do Andree Krüger (Steuerberater partner)"]
+  },
+  { id:3, name:"NEXUS", role:"Chief Revenue Officer", emoji:"📈", color:"#3b82f6", status:"idle",
+    description:"Wzrost i monetyzacja. Revenue Tracker + MRR Simulator + Angebots-Generator + WeeklyKPI. BAFA/KfW granty. LinkedIn 4-week plan. Case studies DE.",
+    app_url:"https://nexus-app-0124f2a6.base44.app", app_name:"NEXUS Revenue",
+    last_activity:"Sprint 1+2 done — 3 apps live · GRANTS_FAST_TRACK + CASE_STUDIES ready",
+    done:2, queued:1, running:0,
+    next:["BAFA Berater rejestracja (30 min · bafa.de)","LinkedIn Post #1 — wtorek 08:00","AWS Partner email (PARTNERSHIP_OUTREACH_EMAILS.md)"]
+  },
+  { id:4, name:"NEO CAPITAN", role:"Superagent — Strategic Command", emoji:"🚀", color:"#22c55e", status:"active",
+    description:"Centrum dowodzenia. CRM live (neo-app-2bc50c68). Creator Studio AI 100KB. Video Intelligence (Google Cloud). AiDLERHub portfolio. 34 strony live.",
+    app_url:"https://neo-app-2bc50c68.base44.app", app_name:"NEO — CRM Dashboard",
+    last_activity:"Mission Control v3 — pełny Factory Report + Feed system",
+    done:4, queued:0, running:1,
+    next:["Mission Control v3 — standalone zaktualizowany","Google Calendar integracja dla SprachAgent","Automated Friday KPI reminder (Telegram)"]
+  },
+];
+
+let MISSIONS = [
+  { id:1, title:"Sprint 1 — Core Apps FORGE", description:"PricingCalculator + MissionDashboard + CRMLite", agent:"FORGE", status:"done", priority:"critical", url:"https://forge-app-f07e0e8a.base44.app", notes:"3 aplikacje live. Seed data wgrany." },
+  { id:2, title:"Sprint 2 — HandwerkPro + SprachAgent", description:"HandwerkPro (5 stron) + SprachAgent (4 strony) + Stripe placeholder", agent:"FORGE", status:"done", priority:"critical", url:"https://forge-app-f07e0e8a.base44.app", notes:"Live. Stripe i email wymagają kluczy API od Rikardo." },
+  { id:3, title:"Sprint 1 — Outreach Tracker", description:"7 stron + 12 dokumentów sprzedażowych DE + 24 leady", agent:"HUNTER", status:"done", priority:"critical", url:"https://hunter-app-e9452e8c.base44.app", notes:"Top: Kleintierpraxis Weiche 2.448€/rok" },
+  { id:4, title:"Sprint 1+2 — Revenue Tools", description:"Revenue Tracker + MRR Simulator + Angebots-Generator + WeeklyKPI + docs", agent:"NEXUS", status:"done", priority:"critical", url:"https://nexus-app-0124f2a6.base44.app", notes:"BAFA priorytet 48h. LinkedIn plan gotowy." },
+  { id:5, title:"CRM + 34 strony live + Creator Studio", description:"neo-app — AiDLERHub, VideoIntelligence, CreatorStudio, demo sites", agent:"NEO CAPITAN", status:"done", priority:"critical", url:"https://neo-app-2bc50c68.base44.app", notes:"CreatorStudio 100KB+ · 4 backend functions deployed." },
+  { id:6, title:"Sprint 3 — Stripe + Email Integration", description:"STRIPE_SECRET_KEY + SENDGRID_API_KEY → checkout + notyfikacje", agent:"FORGE", status:"queued", priority:"high", url:"", notes:"Czeka na klucze API od Rikardo." },
+  { id:7, title:"Sprint 3 — Demo Sender Campaign", description:"WhatsApp do Top 15 leadów + Follow-up sequences", agent:"HUNTER", status:"queued", priority:"critical", url:"", notes:"Priorytet: Kleintierpraxis, Elite Aesthetik, renailssance." },
+  { id:8, title:"Sprint 3 — LinkedIn + Grants", description:"BAFA rejestracja + LinkedIn post scheduling + KfW application", agent:"NEXUS", status:"queued", priority:"high", url:"", notes:"BAFA = instant sales argument: '50% dotacji'" },
+];
+
+let APPS = [
+  { id:1, name:"CRM Dashboard + AiDLERHub", url:"https://neo-app-2bc50c68.base44.app", agent:"NEO CAPITAN", description:"Główny CRM. Pipeline, leady, AiDLERHub portfolio, VideoIntelligence, CreatorStudio AI. 34 strony live.", status:"live", category:"Internal" },
+  { id:2, name:"Pricing Calculator", url:"https://forge-app-f07e0e8a.base44.app/PricingCalculator", agent:"FORGE", description:"Kalkulator cenowy DE. 4 branże, 3 pakiety, admin panel.", status:"live", category:"Sales" },
+  { id:3, name:"HandwerkPro", url:"https://forge-app-f07e0e8a.base44.app/HandwerkProLanding", agent:"FORGE", description:"SaaS dla rzemieślników. Landing + Dashboard + Zlecenia + Klienci + Faktury.", status:"live", category:"SaaS" },
+  { id:4, name:"SprachAgent", url:"https://forge-app-f07e0e8a.base44.app/SprachAgentLanding", agent:"FORGE", description:"AI telefon 24/7. Landing + Demo simulator + Onboarding + Anruf-Log.", status:"live", category:"SaaS" },
+  { id:5, name:"CRM Lite", url:"https://forge-app-f07e0e8a.base44.app/CRMLite", agent:"FORGE", description:"CRM 50 leadów Flensburg. Pipeline, historia interakcji, Heute-checklist.", status:"live", category:"Sales" },
+  { id:6, name:"HUNTER Outreach Tracker", url:"https://hunter-app-e9452e8c.base44.app", agent:"HUNTER", description:"24 leady A-priority. DemoSender (WhatsApp), CallSheet, 24 Templates, WeeklyReport.", status:"live", category:"Sales" },
+  { id:7, name:"Revenue Tracker + MRR Simulator", url:"https://nexus-app-0124f2a6.base44.app/RevenueTracker", agent:"NEXUS", description:"MRR dashboard. Milestone do €1M. Scenariusze Conservative/Realistic/Aggressive.", status:"live", category:"Finance" },
+  { id:8, name:"Angebots-Generator", url:"https://nexus-app-0124f2a6.base44.app/Angebote", agent:"NEXUS", description:"Generator ofert DE z AI. Auto-fill, preview, status Erstellt→Angenommen.", status:"live", category:"Sales" },
+  { id:9, name:"TherapieBüro", url:"https://forge-app-f07e0e8a.base44.app", agent:"FORGE", description:"SaaS gabinety terapeutyczne. Landing + Patienten + Termine + Abrechnung + Dashboard.", status:"building", category:"SaaS" },
+  { id:10, name:"BewertungsKI", url:"", agent:"FORGE", description:"Automatyczne zarządzanie recenzjami Google. Landing + Dashboard + Kampagnen + Reviews.", status:"building", category:"SaaS" },
+  { id:11, name:"Creator Studio AI", url:"https://neo-app-2bc50c68.base44.app/CreatorStudio", agent:"NEO CAPITAN", description:"AI content studio. Analyze → Persona → Script → Record. GPT-4o + Claude + Whisper.", status:"live", category:"SaaS" },
+  { id:12, name:"Video Intelligence", url:"https://neo-app-2bc50c68.base44.app/VideoIntelligence", agent:"NEO CAPITAN", description:"Google Cloud Video Intelligence. Labels, Scenes, OCR, Speech, Safety + Viral AI.", status:"live", category:"SaaS" },
+];
+
+let LEADS = [
+  { id:1, tier:"tier1", name:"Elite Aesthetik", addr:"Knuthstraße 24", cat:"Beauty/Kosmetik", stars:"5.0", reviews:114, booking:false, demo:"demos/elite_aesthetik/", value:1768, product:"BewertungsKI + SprachAgent", priority:"🔥🔥🔥 HÖCHSTE PRIORITÄT" },
+  { id:2, tier:"tier1", name:"renailssance flensburg", addr:"Friesische Str. 60", cat:"Nagelstudio", stars:"4.8", reviews:42, booking:false, demo:"demos/renailssance/", value:1328, product:"BewertungsKI + SprachAgent", priority:"🔥🔥🔥" },
+  { id:3, tier:"tier1", name:"Wimpern Ekstase by Natalja", addr:"Beate-Rotermund-Str. 56", cat:"Beauty/Wimpern", stars:"5.0", reviews:22, booking:false, demo:"demos/wimpern_ekstase/", value:1200, product:"BewertungsKI", priority:"🔥🔥🔥" },
+  { id:4, tier:"tier1", name:"Die Yogaschule Flensburg", addr:"Hochfelder Landstraße 19", cat:"Yogastudio", stars:"4.9", reviews:29, booking:false, demo:"demos/yogaschule_flensburg/", value:1500, product:"TherapieBüro + SprachAgent", priority:"🔥🔥🔥" },
+  { id:5, tier:"tier1", name:"Haut und Haar Flensburg", addr:"Glücksburger Str. 6A", cat:"Beauty Salon", stars:"5.0", reviews:47, booking:false, demo:"demos/elite_aesthetik/", value:1200, product:"BewertungsKI", priority:"🔥🔥🔥" },
+  { id:6, tier:"tier1", name:"Kurz by Klein (Hundepflege)", addr:"Tegelbarg 63", cat:"Hundesalon", stars:"4.9", reviews:39, booking:false, demo:"demos/hundesalon_kurz/", value:1000, product:"BewertungsKI + SprachAgent", priority:"🔥🔥🔥" },
+  { id:7, tier:"tier1", name:"Kleintierpraxis Weiche", addr:"Kirchenallee 1, Weiche", cat:"Tierarzt", stars:"4.9", reviews:48, booking:false, demo:"demos/kleintierpraxis_weiche/", value:2448, product:"TherapieBüro + SprachAgent", priority:"⭐ NAJWYŻSZY DEAL" },
+  { id:8, tier:"tier2", name:"Pet Care Flensburg", addr:"Steinfelder Weg 26", cat:"Tierbetreuung", stars:"4.7", reviews:113, booking:false, demo:"demos/hundesalon_kurz/", value:800, product:"SprachAgent", priority:"⭐⭐" },
+  { id:9, tier:"tier2", name:"Kosmetikstudio Maria", addr:"Glücksburger Str. 31", cat:"Kosmetik", stars:"5.0", reviews:10, booking:false, demo:"demos/elite_aesthetik/", value:700, product:"BewertungsKI", priority:"⭐⭐" },
+  { id:10, tier:"tier2", name:"Flo's Hundesalon", addr:"Husumer Str. 308", cat:"Hundesalon", stars:"4.9", reviews:17, booking:false, demo:"demos/hundesalon_kurz/", value:700, product:"BewertungsKI + SprachAgent", priority:"⭐⭐" },
+  { id:11, tier:"tier2", name:"Die Fellhexe — Gabriele Peters", addr:"Süderstraße 42", cat:"Hundesalon", stars:"4.8", reviews:25, booking:false, demo:"demos/hundesalon_kurz/", value:700, product:"BewertungsKI", priority:"⭐⭐" },
+  { id:12, tier:"tier2", name:"Codex Friseure GmbH", addr:"Angelburger Str. 25", cat:"Friseur", stars:"4.7", reviews:115, booking:false, demo:"demos/friseur_istanbul/", value:900, product:"BewertungsKI + SprachAgent", priority:"⭐⭐" },
+  { id:13, tier:"tier2", name:"Trux hair design", addr:"Holm 17 (Innenstadt)", cat:"Friseur", stars:"4.6", reviews:153, booking:false, demo:"demos/friseur_istanbul/", value:900, product:"BewertungsKI + SprachAgent", priority:"⭐⭐" },
+  { id:14, tier:"tier2", name:"Elektro Muttersbach GmbH", addr:"Mühlendamm 21", cat:"Elektriker", stars:"4.5", reviews:41, booking:false, demo:"demos/autoelektrik_petersen/", value:1200, product:"HandwerkPro", priority:"⭐⭐" },
+  { id:15, tier:"tier2", name:"Ahoi Reinigung", addr:"Waitzstraße 53", cat:"Reinigung", stars:"5.0", reviews:6, booking:false, demo:"demos/reinigung_flensburg/", value:800, product:"SprachAgent", priority:"⭐⭐ Demo do budowania" },
+];
+
+let PROMPTS = [
+  { id:1, agent:"FORGE", sprint:"Sprint 3", title:"FORGE Sprint 3 — Stripe + Email + PDF", tags:"stripe,email,pdf",
+    content:`FORGE — SPRINT 3 | AiDLER | base44.app
+App: https://forge-app-f07e0e8a.base44.app
+
+Wymagane klucze (Rikardo musi dodać w ustawieniach):
+- STRIPE_SECRET_KEY
+- SENDGRID_API_KEY
+
+ZADANIE 1: Stripe do PricingCalculator
+- Przycisk "Jetzt kaufen" per pakiet
+- /functions/stripeCheckout.ts → Checkout Session
+- Success page /payment-success
+- Webhook → zapisz jako paid w bazie
+
+ZADANIE 2: Email notyfikacje
+- Trigger: wypełnienie formularza PricingCalculator
+- Email na rickardoxbusiness@gmail.com
+- Treść: firma + usługi + total EUR + dane kontaktowe
+- /functions/sendEmail.ts
+
+ZADANIE 3: PDF export faktur HandwerkPro
+- Przycisk "PDF herunterladen" w Rechnungen
+- Format: A4, logo AiDLER, MwSt. 19%
+- Użyj window.print() z print-only CSS` },
+  { id:2, agent:"HUNTER", sprint:"Sprint 3", title:"HUNTER Sprint 3 — Demo Campaign Top 15", tags:"whatsapp,demo,followup",
+    content:`HUNTER — SPRINT 3 | AiDLER | base44.app
+
+ZADANIE 1: Uruchom kampanię DemoSender
+Wejdź na: https://hunter-app-e9452e8c.base44.app/DemoSender
+Wyślij WhatsApp do TOP 5 DZIŚ:
+1. Kleintierpraxis Weiche (2.448€/rok) — PRIORYTET
+2. Elite Aesthetik (1.768€/rok)
+3. Physio Gartenstadt (1.988€/rok)
+4. renailssance (1.328€/rok)
+5. Physio Klink (1.800€/rok)
+
+ZADANIE 2: Follow-up sequence
+Ustaw reminder na Dzień 1, 3, 7 per lead
+Użyj FOLLOWUP_SEQUENZEN.md jako template
+
+ZADANIE 3: Dodaj 10 nowych leadów
+Branże: Zahnarzt, Optiker, Massage/Wellness, Fahrschule, Immobilien
+Szukaj: Google Maps Flensburg, minimum 4.5★, bez online booking
+
+ZADANIE 4: Partner email
+Wyślij email do Andree Krüger (kontakt@steuerberater.sh)
+Template: PARTNER_OUTREACH_EXECUTION.md → Email 1` },
+  { id:3, agent:"NEXUS", sprint:"Sprint 3", title:"NEXUS Sprint 3 — BAFA + LinkedIn + KfW", tags:"bafa,linkedin,grants",
+    content:`NEXUS — SPRINT 3 | AiDLER | base44.app
+
+ZADANIE 1: BAFA Berater Registration (PRIORYTET)
+URL: https://www.bafa.de/DE/Wirtschaft/Beratung_Finanzierung/Unternehmensberatung/
+Klik "Registrierung als Berater"
+Czas: 30 minut
+Efekt: "Unsere Beratung wird zu 50% staatlich gefördert" = instant sales argument
+
+ZADANIE 2: LinkedIn Post #1
+Kopiuj z LINKEDIN_4WEEKS_PLAN.md → KW15 Dienstag Post
+Opublikuj wtorek 08:00
+Temat: Problem — "Warum 70% der Handwerker noch keine Online-Buchung haben"
+
+ZADANIE 3: KfW Gespräch
+Zadzwoń do swojego banku: "KfW ERP-Gründerkredit StartGeld, Programm 067"
+Do €200k. Bank robi wszystko za Ciebie.
+
+ZADANIE 4: WeeklyKPI wypełnij
+URL: https://nexus-app-0124f2a6.base44.app/WeeklyKPI
+Piątek 16:00 — 5 minut` },
+];
+
+let FEED = [
+  { id:1, agent:"HUNTER", sprint:"Sprint 1", date:"2026-04-06", tags:"outreach,crm,docs",
+    content:"Sprint zakończony. App live: https://hunter-app-e9452e8c.base44.app\n7 stron: Dashboard, Prospects, DemoSender, CallSheet, Templates, Appointments, WeeklyReport.\n24 leady w bazie, 24 email templates. 12 dokumentów DE.\nTop 3 do zadzwonienia: Kleintierpraxis Weiche, Physio Gartenstadt, Elite Aesthetik." },
+  { id:2, agent:"NEXUS", sprint:"Sprint 1+2", date:"2026-04-06", tags:"revenue,grants,linkedin",
+    content:"Sprint zakończony. Apps live: /RevenueTracker + /Angebote + /WeeklyKPI\nMRR Simulator z 3 scenariuszami. Milestone tracker do €1M.\nDokumenty: GRANTS_FAST_TRACK.md, CASE_STUDIES_READY_DE.md, LINKEDIN_4WEEKS_PLAN.md\nPriorytet 48h: BAFA rejestracja (bafa.de)" },
+  { id:3, agent:"FORGE", sprint:"Sprint 2", date:"2026-04-06", tags:"handwerkpro,sprachagent,live",
+    content:"Sprint 2 zakończony. Nowe strony live:\nHandwerkPro: Landing + Dashboard + Aufträge + Kunden + Rechnungen (5 stron)\nSprachAgent: Landing + Demo + Anrufe + Onboarding (4 strony)\nSeed: 10 zleceń elektryka + 4 przykładowe rozmowy AI\nCzeka: STRIPE_SECRET_KEY + SENDGRID_API_KEY od Rikardo" },
+];
+
+// ==================== NAVIGATION ====================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
+  const btn = document.querySelector(`[data-page="${name}"]`);
+  if (btn) btn.classList.add('active-nav');
+  if (name === 'agents') renderAgents();
+  if (name === 'missions') renderKanban();
+  if (name === 'apps') renderApps();
+  if (name === 'leads') renderLeads('all');
+  if (name === 'prompts') renderPrompts();
+  if (name === 'feed') renderFeed();
+}
+
+// Clock
+function updateClock() {
+  const d = new Date();
+  document.getElementById('clock').textContent = d.toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit', second:'2-digit', timeZone:'Europe/Berlin' });
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ==================== AGENTS ====================
+const S_DOT = { active:"bg-green-400 animate-pulse", idle:"bg-zinc-500", queued:"bg-yellow-400", offline:"bg-red-400" };
+const S_TEXT = { active:"text-green-400", idle:"text-zinc-500", queued:"text-yellow-400", offline:"text-red-400" };
+const S_LABEL = { active:"ACTIVE", idle:"IDLE", queued:"QUEUED", offline:"OFFLINE" };
+const A_COLOR = { FORGE:"text-orange-400", HUNTER:"text-red-400", NEXUS:"text-blue-400", "NEO CAPITAN":"text-green-400" };
+const A_BORDER = { FORGE:"border-orange-500/20", HUNTER:"border-red-500/20", NEXUS:"border-blue-500/20", "NEO CAPITAN":"border-green-500/20" };
+const A_BG = { FORGE:"rgba(249,115,22,0.04)", HUNTER:"rgba(239,68,68,0.04)", NEXUS:"rgba(59,130,246,0.04)", "NEO CAPITAN":"rgba(34,197,94,0.04)" };
+
+function renderAgents() {
+  document.getElementById('agent-cards').innerHTML = AGENTS.map(a => `
+    <div class="rounded-xl border ${A_BORDER[a.name]||'border-white/10'} p-5" style="background:${A_BG[a.name]||'rgba(255,255,255,0.03)'}">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-3"><span class="text-3xl">${a.emoji}</span><div><div class="font-bold text-white text-lg">${a.name}</div><div class="text-zinc-400 text-xs">${a.role}</div></div></div>
+        <div class="flex items-center gap-1.5 text-xs font-mono font-bold ${S_TEXT[a.status]}"><div class="w-1.5 h-1.5 rounded-full ${S_DOT[a.status]}"></div>${S_LABEL[a.status]}</div>
+      </div>
+      <p class="text-zinc-400 text-sm mb-3">${a.description}</p>
+      <div class="flex gap-4 mb-3">
+        <div class="text-center"><div class="text-green-400 font-bold">${a.done}</div><div class="text-zinc-600 text-xs">Done</div></div>
+        <div class="text-center"><div class="text-yellow-400 font-bold">${a.queued}</div><div class="text-zinc-600 text-xs">Queued</div></div>
+        <div class="text-center"><div class="text-blue-400 font-bold">${a.running}</div><div class="text-zinc-600 text-xs">Running</div></div>
+      </div>
+      <div class="text-xs text-zinc-600 font-mono mb-3">⟳ ${a.last_activity}</div>
+      ${a.next ? `<div class="border-t border-white/5 pt-3 mb-3"><div class="text-xs text-zinc-500 font-mono mb-1.5">NEXT →</div>${a.next.map(n=>`<div class="text-xs text-zinc-400 flex gap-1.5 mb-1"><span class="text-yellow-400">·</span>${n}</div>`).join('')}</div>` : ''}
+      ${a.app_url ? `<a href="${a.app_url}" target="_blank" class="inline-flex items-center gap-2 text-xs font-mono px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10">↗ ${a.app_name}</a>` : ''}
+    </div>`).join('');
+}
+
+// ==================== MISSIONS ====================
+const COLS = [
+  { id:"queued", label:"Queued", c:"text-yellow-400", b:"border-yellow-500/30", bg:"rgba(234,179,8,0.04)" },
+  { id:"running", label:"Running", c:"text-blue-400", b:"border-blue-500/30", bg:"rgba(59,130,246,0.04)" },
+  { id:"done", label:"Done", c:"text-green-400", b:"border-green-500/30", bg:"rgba(34,197,94,0.04)" },
+  { id:"archived", label:"Archived", c:"text-zinc-500", b:"border-zinc-700/30", bg:"rgba(39,39,42,0.3)" },
+];
+const PRIO = { critical:"bg-red-500/20 text-red-400", high:"bg-orange-500/20 text-orange-400", medium:"bg-yellow-500/20 text-yellow-400", low:"bg-zinc-700/30 text-zinc-500" };
+const EMOJ = { FORGE:"🏗️", HUNTER:"🎯", NEXUS:"📈", "NEO CAPITAN":"🚀" };
+
+function renderKanban() {
+  document.getElementById('kanban-board').innerHTML = COLS.map(col => {
+    const ms = MISSIONS.filter(m => m.status === col.id);
+    return `<div class="rounded-xl border ${col.b} p-4" style="background:${col.bg}">
+      <div class="flex items-center justify-between mb-4">
+        <span class="font-mono font-bold text-sm ${col.c}">${col.label.toUpperCase()}</span>
+        <span class="text-xs font-mono px-2 py-0.5 rounded-full ${col.c} border ${col.b}">${ms.length}</span>
+      </div>
+      <div class="space-y-3">
+        ${ms.length === 0 ? '<div class="text-zinc-700 text-xs font-mono text-center py-4">— empty —</div>' :
+        ms.map(m => `<div class="rounded-lg bg-zinc-900/70 border border-white/5 p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs text-zinc-500 font-mono">${EMOJ[m.agent]||'🤖'} ${m.agent}</span>
+            <span class="text-xs font-mono px-1.5 py-0.5 rounded ${PRIO[m.priority]||''}">${m.priority}</span>
+          </div>
+          <div class="font-semibold text-sm text-white mb-1">${m.title}</div>
+          ${m.description ? `<div class="text-zinc-500 text-xs mb-1.5">${m.description}</div>` : ''}
+          ${m.notes ? `<div class="text-zinc-600 text-xs font-mono border-t border-white/5 pt-1.5 mb-1.5">${m.notes}</div>` : ''}
+          ${m.url ? `<a href="${m.url}" target="_blank" class="text-blue-400 text-xs font-mono hover:underline block mb-2 truncate">↗ ${m.url}</a>` : ''}
+          <div class="flex gap-1 mt-2">
+            ${m.status==='queued' ? `<button onclick="setMS(${m.id},'running')" class="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 hover:bg-blue-500/30">▶ Start</button>` : ''}
+            ${m.status==='running' ? `<button onclick="setMS(${m.id},'done')" class="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-400 hover:bg-green-500/30">✓ Done</button>` : ''}
+            ${m.status==='done' ? `<button onclick="setMS(${m.id},'archived')" class="text-xs px-2 py-0.5 rounded bg-zinc-700/50 text-zinc-500 hover:bg-zinc-700">Archive</button>` : ''}
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setMS(id, s) { MISSIONS = MISSIONS.map(m => m.id===id ? {...m, status:s} : m); renderKanban(); }
+function toggleForm(id) { document.getElementById(id).classList.toggle('hidden'); }
+function addMission() {
+  const t = document.getElementById('m-title').value.trim();
+  if (!t) return;
+  MISSIONS.push({ id:Date.now(), title:t, description:document.getElementById('m-desc').value, agent:document.getElementById('m-agent').value, status:'queued', priority:document.getElementById('m-priority').value, url:'', notes:'' });
+  document.getElementById('m-title').value = ''; document.getElementById('m-desc').value = '';
+  toggleForm('mission-form'); renderKanban();
+}
+
+// ==================== APPS ====================
+const CATI = { SaaS:"🌐", Sales:"💰", Finance:"📊", Demo:"🎭", Internal:"⚙️" };
+
+function renderApps() {
+  document.getElementById('app-cards').innerHTML = APPS.map(a => {
+    const live = a.status === 'live';
+    return `<div class="rounded-xl border ${live?'border-green-500/25':'border-zinc-700/30'} p-5" style="background:${live?'rgba(34,197,94,0.04)':'rgba(39,39,42,0.3)'}">
+      <div class="flex items-start justify-between mb-2">
+        <div class="flex items-center gap-2"><span class="text-xl">${CATI[a.category]||'📦'}</span><div><div class="font-bold text-white text-sm">${a.name}</div><div class="text-xs font-mono font-bold ${A_COLOR[a.agent]||'text-zinc-400'}">${a.agent}</div></div></div>
+        <div class="flex items-center gap-1 text-xs font-mono font-bold ${live?'text-green-400':'text-zinc-500'}"><div class="w-1.5 h-1.5 rounded-full ${live?'bg-green-400 animate-pulse':'bg-zinc-500'}"></div>${a.status.toUpperCase()}</div>
+      </div>
+      <p class="text-zinc-400 text-xs mb-3">${a.description}</p>
+      ${a.url ? `<a href="${a.url}" target="_blank" class="flex items-center justify-center gap-2 text-xs font-mono px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 w-full">↗ Otwórz</a>` : `<div class="text-xs text-zinc-600 font-mono text-center py-1.5">⏳ Building...</div>`}
+    </div>`;
+  }).join('');
+}
+
+function addApp() {
+  const n = document.getElementById('a-name').value.trim();
+  if (!n) return;
+  APPS.push({ id:Date.now(), name:n, url:document.getElementById('a-url').value, agent:document.getElementById('a-agent').value, description:document.getElementById('a-desc').value, status:'live', category:document.getElementById('a-cat').value });
+  document.getElementById('a-name').value = ''; document.getElementById('a-url').value = ''; document.getElementById('a-desc').value = '';
+  toggleForm('app-form'); renderApps();
+}
+
+// ==================== LEADS ====================
+function renderLeads(filter) {
+  ['all','tier1','tier2'].forEach(f => {
+    const btn = document.getElementById('lf-'+f);
+    if (!btn) return;
+    if (f === filter) { btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono bg-white/10 text-white border border-white/20'; }
+    else { btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono bg-white/5 text-zinc-500 border border-transparent'; }
+  });
+  const items = filter === 'all' ? LEADS : LEADS.filter(l => l.tier === filter);
+  document.getElementById('lead-list').innerHTML = items.map(l => {
+    const t1 = l.tier === 'tier1';
+    return `<div class="rounded-xl border ${t1?'border-red-500/25':'border-zinc-700/30'} p-4" style="background:${t1?'rgba(239,68,68,0.04)':'rgba(39,39,42,0.3)'}">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap mb-1">
+            <span class="font-bold text-white text-sm">${l.name}</span>
+            <span class="text-xs text-zinc-400">${l.priority}</span>
+          </div>
+          <div class="text-zinc-500 text-xs mb-1.5">📍 ${l.addr} · ${l.cat} · ${l.stars}★ (${l.reviews} rez.) · Booking: ${l.booking?'✓':'✗'}</div>
+          <div class="flex gap-2 flex-wrap">
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400">💡 ${l.product}</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded ${t1?'bg-green-500/20 text-green-400':'bg-zinc-700/50 text-zinc-400'}">€${l.value}/rok</span>
+            ${l.demo ? `<span class="text-xs font-mono text-blue-400">✓ Demo: ${l.demo}</span>` : '<span class="text-xs font-mono text-zinc-600">○ Demo do budowania</span>'}
+          </div>
+        </div>
+        ${t1 ? `<button onclick="alert('Otwórz DemoSender w Hunter App:\\nhttps://hunter-app-e9452e8c.base44.app')" class="flex-shrink-0 px-3 py-1.5 text-xs font-semibold rounded-lg text-white" style="background:rgba(239,68,68,0.3);border:1px solid rgba(239,68,68,0.4)">📲 WhatsApp</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterLeads(f) { renderLeads(f); }
+
+// ==================== PROMPTS ====================
+let promptFilter = 'all';
+let expandedP = null;
+
+function renderPrompts() {
+  const agents = ['all', ...new Set(PROMPTS.map(p => p.agent))];
+  document.getElementById('prompt-filter').innerHTML = agents.map(a => {
+    const ac = { FORGE:'text-orange-400 bg-orange-500/15 border-orange-500/30', HUNTER:'text-red-400 bg-red-500/15 border-red-500/30', NEXUS:'text-blue-400 bg-blue-500/15 border-blue-500/30', "NEO CAPITAN":'text-green-400 bg-green-500/15 border-green-500/30' };
+    const isActive = promptFilter === a;
+    return `<button onclick="setPF('${a}')" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-colors ${isActive ? 'bg-white/10 text-white border-white/20' : 'bg-white/5 text-zinc-500 border-transparent hover:bg-white/8'}">${a==='all'?`All (${PROMPTS.length})`:`${a} (${PROMPTS.filter(p=>p.agent===a).length})`}</button>`;
+  }).join('');
+
+  const filtered = promptFilter === 'all' ? PROMPTS : PROMPTS.filter(p => p.agent === promptFilter);
+  const pac = { FORGE:'text-orange-400 border-orange-500/30 bg-orange-500/10', HUNTER:'text-red-400 border-red-500/30 bg-red-500/10', NEXUS:'text-blue-400 border-blue-500/30 bg-blue-500/10', "NEO CAPITAN":'text-green-400 border-green-500/30 bg-green-500/10' };
+
+  document.getElementById('prompt-cards').innerHTML = filtered.map(p => {
+    const isExp = expandedP === p.id;
+    const c = pac[p.agent] || 'text-zinc-400 border-zinc-700/30 bg-zinc-800/30';
+    return `<div class="rounded-xl border overflow-hidden ${c.includes('orange')?'border-orange-500/30':c.includes('red')?'border-red-500/30':c.includes('blue')?'border-blue-500/30':c.includes('green')?'border-green-500/30':'border-zinc-700/30'}" style="background:${c.includes('orange')?'rgba(249,115,22,0.05)':c.includes('red')?'rgba(239,68,68,0.05)':c.includes('blue')?'rgba(59,130,246,0.05)':c.includes('green')?'rgba(34,197,94,0.05)':'rgba(39,39,42,0.3)'}">
+      <div class="p-4 cursor-pointer flex items-start justify-between gap-4" onclick="togglePE(${p.id})">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded border ${c}">${p.agent}</span>
+            ${p.sprint?`<span class="text-xs font-mono text-zinc-500 px-2 py-0.5 rounded bg-white/5 border border-white/5">${p.sprint}</span>`:''}
+          </div>
+          <div class="font-semibold text-white text-sm">${p.title}</div>
+          ${p.tags?`<div class="flex gap-2 mt-1">${p.tags.split(',').map(t=>`<span class="text-xs text-zinc-600 font-mono">#${t.trim()}</span>`).join('')}</div>`:''}
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button id="cpb-${p.id}" onclick="cpP(event,${p.id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/10">📋 Kopiuj</button>
+          <span class="text-zinc-500">${isExp?'▲':'▼'}</span>
+        </div>
+      </div>
+      ${isExp?`<div class="border-t border-white/5 p-4"><pre class="text-xs text-zinc-400 font-mono whitespace-pre-wrap bg-black/30 rounded-lg p-4 overflow-x-auto leading-relaxed">${esc(p.content)}</pre></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function setPF(f) { promptFilter = f; renderPrompts(); }
+function togglePE(id) { expandedP = expandedP===id?null:id; renderPrompts(); }
+function cpP(e, id) {
+  e.stopPropagation();
+  const p = PROMPTS.find(x=>x.id===id);
+  if (!p) return;
+  navigator.clipboard.writeText(p.content).catch(()=>{});
+  const btn = document.getElementById('cpb-'+id);
+  btn.textContent = '✓ Skopiowano!';
+  btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-500/20 text-green-400 border border-green-500/30';
+  setTimeout(() => { btn.textContent = '📋 Kopiuj'; btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/10'; }, 2000);
+}
+function addPrompt() {
+  const t = document.getElementById('p-title').value.trim(), c = document.getElementById('p-content').value.trim();
+  if (!t || !c) return;
+  PROMPTS.push({ id:Date.now(), title:t, agent:document.getElementById('p-agent').value, sprint:document.getElementById('p-sprint').value, content:c, tags:'' });
+  document.getElementById('p-title').value=''; document.getElementById('p-content').value='';
+  toggleForm('prompt-form'); renderPrompts();
+}
+
+// ==================== FEED ====================
+function renderFeed() {
+  document.getElementById('feed-log').innerHTML = FEED.length === 0 ?
+    '<div class="text-zinc-600 text-sm text-center py-4">Brak handoffów. Wklej pierwszy raport →</div>' :
+    FEED.slice().reverse().map(f => `
+      <div class="rounded-xl border border-white/8 p-4" style="background:rgba(255,255,255,0.03)">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm">${EMOJ[f.agent]||'🤖'}</span>
+            <span class="font-mono text-xs font-bold ${A_COLOR[f.agent]||'text-zinc-400'}">${f.agent}</span>
+            <span class="text-zinc-600 text-xs font-mono">${f.sprint}</span>
+          </div>
+          <span class="text-zinc-600 text-xs font-mono">${f.date}</span>
+        </div>
+        ${f.tags?`<div class="flex gap-1 mb-2">${f.tags.split(',').map(t=>`<span class="text-xs font-mono text-zinc-600 px-1.5 py-0.5 rounded bg-white/5">#${t.trim()}</span>`).join('')}</div>`:''}
+        <pre class="text-xs text-zinc-400 font-mono whitespace-pre-wrap leading-relaxed">${esc(f.content)}</pre>
+      </div>`).join('');
+}
+
+function saveFeed() {
+  const content = document.getElementById('feed-content').value.trim();
+  const sprint = document.getElementById('feed-sprint').value.trim();
+  const agent = document.getElementById('feed-agent').value;
+  const tags = document.getElementById('feed-tags').value.trim();
+  if (!content) { alert('Wklej treść raportu!'); return; }
+  const now = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  FEED.push({ id:Date.now(), agent, sprint: sprint || 'Brak nazwy', date, tags: tags || agent.toLowerCase(), content });
+  document.getElementById('feed-content').value = '';
+  document.getElementById('feed-sprint').value = '';
+  document.getElementById('feed-tags').value = '';
+  renderFeed();
+  // Auto-add mission
+  MISSIONS.push({ id:Date.now(), title:`[${agent}] ${sprint || 'Nowy raport'}`, description: content.slice(0,100)+'...', agent, status:'done', priority:'medium', url:'', notes:`Zalogowano ${date}` });
+  alert(`✅ Zapisano handoff od ${agent}!\nDodano też jako misję "done" w Mission Board.`);
+}
+
+function esc(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ==================== DATA PERSISTENCE ====================
+
+const LS_KEY = 'aidler_mc_data';
+const DATA_VERSION = 4;
+
+// Save all mutable data to localStorage
+function saveToLS() {
+  const payload = {
+    version: DATA_VERSION,
+    savedAt: new Date().toISOString(),
+    MISSIONS, APPS, PROMPTS, FEED
+  };
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(payload));
+    updateDataStatus('ls', payload.savedAt);
+  } catch(e) { console.warn('localStorage save failed', e); }
+}
+
+// Load from localStorage on startup
+function loadFromLS() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d.version) return false;
+    if (d.MISSIONS?.length) MISSIONS = d.MISSIONS;
+    if (d.APPS?.length) APPS = d.APPS;
+    if (d.PROMPTS?.length) PROMPTS = d.PROMPTS;
+    if (d.FEED?.length) FEED = d.FEED;
+    updateDataStatus('ls', d.savedAt);
+    return true;
+  } catch(e) { return false; }
+}
+
+function updateDataStatus(source, dateStr) {
+  const el = document.getElementById('data-status');
+  const ls = document.getElementById('last-saved');
+  if (!el) return;
+  if (source === 'json') {
+    el.textContent = '✓ Dane z pliku JSON';
+    el.className = 'text-green-400 font-mono text-xs';
+  } else if (source === 'ls') {
+    el.textContent = '✓ Dane z localStorage (auto-zapis)';
+    el.className = 'text-cyan-400 font-mono text-xs';
+  } else {
+    el.textContent = 'Dane: domyślne (niezapisane)';
+    el.className = 'text-zinc-500 font-mono text-xs';
+  }
+  if (ls && dateStr) {
+    const d = new Date(dateStr);
+    ls.textContent = d.toLocaleString('pl-PL', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+}
+
+// EXPORT: tworzy plik aidler_data.json
+function exportJSON() {
+  saveToLS(); // też zapisz do LS
+  const payload = {
+    version: DATA_VERSION,
+    exportedAt: new Date().toISOString(),
+    exportedBy: 'AiDLER Mission Control v4',
+    MISSIONS,
+    APPS,
+    PROMPTS,
+    FEED,
+    AGENTS,
+    LEADS
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `aidler_data_${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('💾 Plik aidler_data_' + date + '.json pobrany!', 'green');
+}
+
+// IMPORT: wczytuje plik JSON
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const d = JSON.parse(e.target.result);
+      let imported = 0;
+      if (d.MISSIONS?.length) { MISSIONS = d.MISSIONS; imported++; }
+      if (d.APPS?.length) { APPS = d.APPS; imported++; }
+      if (d.PROMPTS?.length) { PROMPTS = d.PROMPTS; imported++; }
+      if (d.FEED?.length) { FEED = d.FEED; imported++; }
+      saveToLS();
+      updateDataStatus('json', d.exportedAt || new Date().toISOString());
+      // Re-render current page
+      const active = document.querySelector('.page.active');
+      if (active) {
+        const id = active.id.replace('page-','');
+        const renders = {agents:renderAgents, missions:renderKanban, apps:renderApps, leads:()=>renderLeads('all'), prompts:renderPrompts, feed:renderFeed};
+        if (renders[id]) renders[id]();
+      }
+      showToast(`✅ Zaimportowano dane z ${file.name}`, 'green');
+    } catch(err) {
+      showToast('❌ Błąd pliku JSON: ' + err.message, 'red');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function resetToDefaults() {
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+
+// TOAST notification
+function showToast(msg, color='green') {
+  const t = document.createElement('div');
+  const bg = color==='green' ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)';
+  const border = color==='green' ? 'rgba(34,197,94,0.4)' : 'rgba(239,68,68,0.4)';
+  const tc = color==='green' ? '#4ade80' : '#f87171';
+  t.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-family:monospace;color:${tc};background:${bg};border:1px solid ${border};backdrop-filter:blur(8px);transition:opacity 0.4s;max-width:320px;`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; setTimeout(()=>t.remove(),400); }, 3000);
+}
+
+// Auto-save wrapper — patches all mutating functions
+const _origAddMission = addMission;
+addMission = function() { _origAddMission(); saveToLS(); };
+
+const _origSetMS = setMS;
+setMS = function(id, s) { _origSetMS(id, s); saveToLS(); };
+
+const _origAddApp = addApp;
+addApp = function() { _origAddApp(); saveToLS(); };
+
+const _origAddPrompt = addPrompt;
+addPrompt = function() { _origAddPrompt(); saveToLS(); };
+
+const _origSaveFeed = saveFeed;
+saveFeed = function() { _origSaveFeed(); saveToLS(); };
+
+// ==================== INIT ====================
+loadFromLS();
+showPage('command');
+</script>
+</body>
+</html>

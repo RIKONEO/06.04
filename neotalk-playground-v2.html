@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoTalk · Dev Playground</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #080810;
+  --s1: #0c0c18;
+  --s2: #101020;
+  --s3: #141428;
+  --b1: #1c1c32;
+  --b2: #242440;
+  --b3: #2e2e50;
+  --acc: #7c6dff;
+  --acc-dim: rgba(124,109,255,0.10);
+  --acc2: #00e5a0;
+  --acc2-dim: rgba(0,229,160,0.10);
+  --red: #ff4560;
+  --red-dim: rgba(255,69,96,0.10);
+  --amber: #ffb830;
+  --amber-dim: rgba(255,184,48,0.10);
+  --text: #dde0f0;
+  --muted: #4a4a72;
+  --muted2: #26263e;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --r: 6px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-size: 13px; }
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--b2); border-radius: 2px; }
+
+/* ── TOPBAR ── */
+.topbar {
+  height: 42px; display: flex; align-items: center; gap: 12px;
+  padding: 0 12px; border-bottom: 1px solid var(--b1);
+  background: var(--s1); flex-shrink: 0;
+}
+.topbar-logo { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--acc); letter-spacing: 2px; flex-shrink: 0; }
+.topbar-sep { width: 1px; height: 20px; background: var(--b2); flex-shrink: 0; }
+.topbar-tag { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); flex-shrink: 0; }
+
+.api-row { display: flex; align-items: center; gap: 6px; flex: 1; }
+.api-input {
+  background: var(--s2); border: 1px solid var(--b2); border-radius: var(--r);
+  padding: 5px 9px; color: var(--text); font-family: var(--mono); font-size: 11px;
+  outline: none; transition: border-color 0.15s; width: 220px;
+}
+.api-input:focus { border-color: var(--acc); }
+.api-input::placeholder { color: var(--muted2); }
+.api-lbl { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+
+.cost-display {
+  margin-left: auto; display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: 10px; flex-shrink: 0;
+}
+.cost-item { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.cost-val { font-size: 12px; font-weight: 700; color: var(--acc2); }
+.cost-val.warn { color: var(--amber); }
+.cost-lbl { font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+
+/* ── MAIN GRID ── */
+.main {
+  flex: 1; overflow: hidden;
+  display: grid;
+  grid-template-columns: 260px 1fr 1fr 320px;
+  grid-template-rows: 1fr;
+}
+
+/* ── PANEL BASE ── */
+.panel { display: flex; flex-direction: column; border-right: 1px solid var(--b1); overflow: hidden; }
+.panel:last-child { border-right: none; }
+
+.panel-hd {
+  padding: 8px 12px; border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  background: var(--s1);
+}
+.panel-title { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.panel-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+/* ── CONFIG PANEL (LEFT) ── */
+.cfg-section { border: 1px solid var(--b2); border-radius: var(--r); overflow: hidden; }
+.cfg-section-hd {
+  padding: 6px 10px; background: var(--s2);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--b1); display: flex; justify-content: space-between; align-items: center;
+}
+.cfg-section-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--s1); }
+
+.cfg-row { display: flex; flex-direction: column; gap: 3px; }
+.cfg-row label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+.cfg-input, .cfg-select, .cfg-textarea {
+  width: 100%; background: var(--bg); border: 1px solid var(--b2); border-radius: var(--r);
+  padding: 7px 9px; color: var(--text); font-family: var(--mono); font-size: 11px;
+  outline: none; transition: border-color 0.15s;
+}
+.cfg-input:focus, .cfg-textarea:focus { border-color: var(--acc); }
+.cfg-input::placeholder, .cfg-textarea::placeholder { color: var(--muted2); }
+.cfg-textarea { resize: vertical; min-height: 60px; line-height: 1.5; font-family: var(--sans); font-size: 12px; }
+.cfg-select { cursor: pointer; }
+
+.slider-row { display: flex; align-items: center; gap: 8px; }
+.cfg-slider { flex: 1; accent-color: var(--acc); cursor: pointer; }
+.slider-val { font-family: var(--mono); font-size: 11px; color: var(--acc); min-width: 36px; text-align: right; }
+
+.token-bar-wrap { height: 4px; background: var(--b2); border-radius: 2px; overflow: hidden; margin-top: 2px; }
+.token-bar { height: 100%; border-radius: 2px; background: var(--acc2); transition: width 0.3s, background 0.3s; }
+.token-bar.warn { background: var(--amber); }
+.token-bar.over { background: var(--red); }
+
+/* PROMPT AREA */
+.prompt-tabs { display: flex; gap: 2px; padding: 6px 10px; background: var(--s2); border-bottom: 1px solid var(--b1); flex-shrink: 0; }
+.ptab { padding: 4px 10px; border-radius: 4px; font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); cursor: pointer; border: 1px solid transparent; transition: all 0.12s; }
+.ptab.active { background: var(--acc-dim); color: var(--acc); border-color: rgba(124,109,255,0.2); }
+
+.prompt-editor {
+  flex: 1; background: var(--bg); border: none; resize: none;
+  padding: 10px 12px; color: var(--text); font-family: var(--mono); font-size: 11px;
+  line-height: 1.65; outline: none; width: 100%;
+}
+
+.prompt-footer {
+  padding: 8px 12px; border-top: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--s1); flex-shrink: 0;
+}
+.prompt-stats { font-family: var(--mono); font-size: 9px; color: var(--muted); display: flex; gap: 10px; }
+.prompt-stat span { color: var(--text); }
+
+/* ── RESPONSE PANEL (RIGHT) ── */
+.run-bar {
+  padding: 8px 12px; border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; gap: 8px; background: var(--s1); flex-shrink: 0;
+}
+
+.btn-run {
+  padding: 7px 18px; background: var(--acc); color: #fff; border: none;
+  border-radius: var(--r); font-family: var(--mono); font-size: 11px;
+  font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: opacity 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-run:hover { opacity: 0.85; }
+.btn-run:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.btn-ab {
+  padding: 7px 14px; background: var(--acc2-dim); color: var(--acc2);
+  border: 1px solid rgba(0,229,160,0.2); border-radius: var(--r);
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  cursor: pointer; transition: all 0.15s;
+}
+.btn-ab:hover { background: rgba(0,229,160,0.18); }
+.btn-ab:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.btn-clear-hist {
+  padding: 7px 10px; background: none; color: var(--muted);
+  border: 1px solid var(--b2); border-radius: var(--r);
+  font-family: var(--mono); font-size: 10px; cursor: pointer; transition: all 0.15s; margin-left: auto;
+}
+.btn-clear-hist:hover { color: var(--red); border-color: rgba(255,69,96,0.3); }
+
+.thinking-row {
+  display: none; align-items: center; gap: 7px; padding: 8px 12px;
+  font-family: var(--mono); font-size: 10px; color: var(--acc); letter-spacing: 1px;
+  border-bottom: 1px solid var(--b1); flex-shrink: 0;
+}
+.thinking-row.on { display: flex; }
+
+/* RESPONSE OUTPUT */
+.response-scroll { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+.resp-card {
+  border: 1px solid var(--b2); border-radius: var(--r); overflow: hidden;
+  animation: fadeUp 0.2s ease;
+}
+.resp-card.success { border-color: rgba(0,229,160,0.2); }
+.resp-card.error { border-color: rgba(255,69,96,0.3); }
+.resp-card.ab-b { border-color: rgba(255,184,48,0.25); }
+
+.resp-card-hd {
+  padding: 6px 10px; background: var(--s2);
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--b1);
+}
+.resp-card-meta { display: flex; align-items: center; gap: 8px; }
+.resp-run-num { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.resp-model { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 3px; background: var(--acc-dim); color: var(--acc); }
+.resp-model.b { background: var(--amber-dim); color: var(--amber); }
+.resp-ts { font-family: var(--mono); font-size: 9px; color: var(--muted2); }
+
+.resp-tags { display: flex; gap: 5px; }
+.resp-tag { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 3px; }
+.resp-tag.tok { background: var(--acc2-dim); color: var(--acc2); }
+.resp-tag.cost { background: var(--amber-dim); color: var(--amber); }
+.resp-tag.ms { background: var(--acc-dim); color: var(--acc); }
+.resp-tag.err { background: var(--red-dim); color: var(--red); }
+
+.resp-body { padding: 10px 12px; }
+.resp-text { font-family: var(--mono); font-size: 11px; line-height: 1.65; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+.resp-text.error { color: var(--red); }
+
+.resp-prompt-preview {
+  padding: 6px 10px; background: var(--s3); border-top: 1px solid var(--b1);
+  font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.5;
+}
+.resp-prompt-preview strong { color: var(--muted); }
+
+/* DIFF HIGHLIGHT */
+.diff-better { background: rgba(0,229,160,0.08); border-radius: 2px; }
+.diff-worse { background: rgba(255,69,96,0.08); border-radius: 2px; }
+
+/* ── HISTORY PANEL (BOTTOM of response) ── */
+.hist-summary {
+  border-top: 1px solid var(--b1); flex-shrink: 0; padding: 8px 12px;
+  background: var(--s1); display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: 10px;
+}
+.hist-stat { display: flex; flex-direction: column; gap: 1px; }
+.hist-stat-val { font-size: 13px; font-weight: 700; color: var(--text); }
+.hist-stat-val.g { color: var(--acc2); }
+.hist-stat-val.p { color: var(--acc); }
+.hist-stat-lbl { font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+
+/* ── SHARED ── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.dots span { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; margin: 0 1px; animation: dotB 1.2s infinite ease-in-out; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotB { 0%,100%{opacity:0.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)} }
+
+.badge { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 3px; }
+.badge.acc { background: var(--acc-dim); color: var(--acc); }
+.badge.green { background: var(--acc2-dim); color: var(--acc2); }
+
+.btn-sm {
+  padding: 4px 9px; border-radius: 4px; font-family: var(--mono); font-size: 9px;
+  letter-spacing: 1px; cursor: pointer; transition: all 0.12s; border: 1px solid var(--b2);
+  background: none; color: var(--muted);
+}
+.btn-sm:hover { color: var(--text); border-color: var(--b3); }
+.btn-sm.acc { background: var(--acc-dim); color: var(--acc); border-color: rgba(124,109,255,0.2); }
+.btn-sm.acc:hover { background: rgba(124,109,255,0.18); }
+
+.err-toast {
+  position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(70px);
+  background: var(--red-dim); border: 1px solid rgba(255,69,96,0.4); color: var(--red);
+  padding: 8px 16px; border-radius: 6px; font-size: 11px; font-family: var(--mono);
+  z-index: 9999; transition: transform 0.25s; max-width: 90vw; text-align: center;
+}
+.err-toast.show { transform: translateX(-50%) translateY(0); }
+.ok-toast {
+  position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(70px);
+  background: var(--acc2-dim); border: 1px solid rgba(0,229,160,0.4); color: var(--acc2);
+  padding: 8px 16px; border-radius: 6px; font-size: 11px; font-family: var(--mono);
+  z-index: 9999; transition: transform 0.25s; max-width: 90vw; text-align: center;
+}
+.ok-toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── CONVERSATION PANEL ── */
+.conv-panel { display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--b1); }
+
+/* source buttons */
+.conv-sources {
+  padding: 8px 10px; border-bottom: 1px solid var(--b1);
+  display: flex; gap: 6px; flex-wrap: wrap; background: var(--s1); flex-shrink: 0;
+}
+
+.src-btn {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 5px; font-family: var(--mono); font-size: 9px;
+  letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+  border: 1px solid var(--b2); background: none; color: var(--muted);
+  transition: all 0.15s;
+}
+.src-btn:hover { color: var(--text); }
+.src-btn.on-mic { background: var(--acc2-dim); color: var(--acc2); border-color: rgba(0,229,160,0.3); }
+.src-btn.on-sys { background: var(--acc-dim); color: var(--acc); border-color: rgba(124,109,255,0.3); }
+.src-btn-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.src-btn.on-mic .src-btn-dot, .src-btn.on-sys .src-btn-dot { animation: blink2 1s infinite; }
+@keyframes blink2 { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* vol meters */
+.vol-meters { display: flex; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--b1); flex-shrink: 0; }
+.vol-meter-wrap { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.vol-meter-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.vol-bars-row { display: flex; gap: 1px; align-items: flex-end; height: 18px; }
+.vb { width: 100%; background: var(--b2); border-radius: 1px; height: 3px; transition: height 0.08s, background 0.08s; }
+.vb.mic-on { background: var(--acc2); }
+.vb.sys-on { background: var(--acc); }
+
+/* conversation scroll */
+.conv-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.conv-scroll::-webkit-scrollbar { width: 2px; }
+.conv-scroll::-webkit-scrollbar-thumb { background: var(--b2); }
+
+.conv-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 8px; color: var(--muted); text-align: center; }
+.conv-empty-ico { font-size: 24px; opacity: 0.2; }
+
+.conv-row { display: flex; gap: 6px; animation: fadeUp 0.2s ease; }
+.conv-row.you { flex-direction: row; }
+.conv-row.them { flex-direction: row; }
+
+.conv-speaker {
+  font-family: var(--mono); font-size: 8px; letter-spacing: 1px; text-transform: uppercase;
+  flex-shrink: 0; padding-top: 3px; min-width: 32px;
+}
+.conv-row.you .conv-speaker { color: var(--acc2); }
+.conv-row.them .conv-speaker { color: var(--acc); }
+
+.conv-bubble {
+  flex: 1; padding: 6px 9px; border-radius: 5px; font-size: 12px; line-height: 1.5;
+}
+.conv-row.you .conv-bubble { background: rgba(0,229,160,0.06); border: 1px solid rgba(0,229,160,0.12); color: var(--text); }
+.conv-row.them .conv-bubble { background: rgba(124,109,255,0.06); border: 1px solid rgba(124,109,255,0.12); color: var(--text); }
+
+.conv-ts { font-family: var(--mono); font-size: 8px; color: var(--muted2); flex-shrink: 0; padding-top: 3px; }
+
+/* 3 coaching cards */
+.coach-cards { display: flex; flex-direction: column; gap: 5px; padding: 6px 10px; flex-shrink: 0; }
+
+.cc {
+  border: 1px solid var(--b2); border-radius: 5px; overflow: hidden;
+  transition: border-color 0.3s; cursor: pointer;
+}
+.cc:hover { border-color: var(--b3); }
+.cc.fresh-joke { border-color: rgba(0,229,160,0.4); box-shadow: 0 0 12px rgba(0,229,160,0.05); }
+.cc.fresh-fact { border-color: rgba(124,109,255,0.4); box-shadow: 0 0 12px rgba(124,109,255,0.05); }
+.cc.fresh-move { border-color: rgba(255,184,48,0.4); box-shadow: 0 0 12px rgba(255,184,48,0.05); }
+
+.cc-hd {
+  padding: 4px 9px; display: flex; justify-content: space-between; align-items: center;
+  background: var(--s2); border-bottom: 1px solid var(--b1);
+}
+.cc-type { font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase; }
+.cc.fresh-joke .cc-type { color: var(--acc2); }
+.cc.fresh-fact .cc-type { color: var(--acc); }
+.cc.fresh-move .cc-type { color: var(--amber); }
+.cc-type.joke { color: var(--muted); }
+.cc-type.fact { color: var(--muted); }
+.cc-type.move { color: var(--muted); }
+
+.cc-refresh { background: none; border: none; color: var(--muted); font-size: 11px; cursor: pointer; padding: 0 3px; transition: color 0.12s; }
+.cc-refresh:hover { color: var(--text); }
+
+.cc-body { padding: 6px 9px; font-size: 11px; line-height: 1.5; color: var(--text); min-height: 32px; }
+.cc-body.loading { color: var(--muted); font-style: italic; font-size: 10px; }
+
+/* notes mini panel */
+.conv-notes { border-top: 1px solid var(--b1); flex-shrink: 0; max-height: 160px; display: flex; flex-direction: column; }
+.conv-notes-hd { padding: 5px 10px; border-bottom: 1px solid var(--b1); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.conv-notes-list { flex: 1; overflow-y: auto; padding: 5px 10px; display: flex; flex-direction: column; gap: 3px; }
+.cn-item { display: flex; gap: 5px; padding: 4px 7px; border-radius: 4px; align-items: flex-start; }
+.cn-item.rule { background: rgba(0,229,160,0.06); border: 1px solid rgba(0,229,160,0.12); }
+.cn-item.correction { background: rgba(255,184,48,0.06); border: 1px solid rgba(255,184,48,0.12); }
+.cn-item.general { background: var(--s2); border: 1px solid var(--b2); }
+.cn-tag { font-family: var(--mono); font-size: 8px; flex-shrink: 0; padding-top: 1px; }
+.cn-item.rule .cn-tag { color: var(--acc2); }
+.cn-item.correction .cn-tag { color: var(--amber); }
+.cn-item.general .cn-tag { color: var(--muted); }
+.cn-text { font-size: 11px; color: var(--text); line-height: 1.4; flex: 1; }
+.cn-del { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 11px; padding: 0 2px; transition: color 0.12s; }
+.cn-del:hover { color: var(--red); }
+.conv-notes-input { padding: 5px 10px; border-top: 1px solid var(--b1); display: flex; gap: 5px; flex-shrink: 0; }
+.cn-input { flex: 1; background: var(--bg); border: 1px solid var(--b2); border-radius: 4px; padding: 5px 8px; color: var(--text); font-family: var(--mono); font-size: 10px; outline: none; }
+.cn-input:focus { border-color: var(--acc2); }
+.cn-input::placeholder { color: var(--muted2); }
+.cn-type { background: var(--bg); border: 1px solid var(--b2); border-radius: 4px; padding: 5px 6px; color: var(--muted); font-family: var(--mono); font-size: 9px; outline: none; cursor: pointer; }
+.cn-add { padding: 5px 9px; background: var(--acc2-dim); border: 1px solid rgba(0,229,160,0.2); border-radius: 4px; color: var(--acc2); font-family: var(--mono); font-size: 9px; cursor: pointer; white-space: nowrap; }
+.cn-add:hover { background: rgba(0,229,160,0.15); }
+
+/* coach thinking */
+.cc-thinking { display: none; align-items: center; gap: 5px; padding: 4px 10px; font-family: var(--mono); font-size: 9px; color: var(--acc2); letter-spacing: 1px; flex-shrink: 0; }
+.cc-thinking.on { display: flex; }
+
+  font-family: var(--mono); font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 2px 8px; border-radius: 3px;
+}
+.ab-label.a { background: var(--acc-dim); color: var(--acc); }
+.ab-label.b { background: var(--amber-dim); color: var(--amber); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">NEOTALK</div>
+  <div class="topbar-sep"></div>
+  <div class="topbar-tag">DEV PLAYGROUND</div>
+  <div class="topbar-sep"></div>
+  <div class="api-row">
+    <div class="api-lbl">ANTHROPIC</div>
+    <input type="password" class="api-input" id="anthropic-key" placeholder="sk-ant-..." autocomplete="off"/>
+    <div class="api-lbl" style="margin-left:8px">OPENAI</div>
+    <input type="password" class="api-input" id="openai-key" placeholder="sk-..." autocomplete="off" style="width:160px"/>
+  </div>
+  <div class="cost-display">
+    <div class="cost-item">
+      <div class="cost-val" id="total-cost">$0.0000</div>
+      <div class="cost-lbl">Sesja koszt</div>
+    </div>
+    <div class="cost-item">
+      <div class="cost-val" id="total-tokens">0</div>
+      <div class="cost-lbl">Tokeny</div>
+    </div>
+    <div class="cost-item">
+      <div class="cost-val" id="total-runs">0</div>
+      <div class="cost-lbl">Uruchomień</div>
+    </div>
+    <button class="btn-sm" onclick="resetStats()">RESET</button>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div class="main">
+
+  <!-- ═══ PANEL 1: CONFIG ═══ -->
+  <div class="panel">
+    <div class="panel-hd">
+      <div class="panel-title">Konfiguracja</div>
+      <div style="display:flex;gap:5px">
+        <button class="btn-sm acc" onclick="savePreset()">ZAPISZ</button>
+        <button class="btn-sm" onclick="loadPreset()">WCZYTAJ</button>
+      </div>
+    </div>
+    <div class="panel-body">
+
+      <!-- MODEL -->
+      <div class="cfg-section">
+        <div class="cfg-section-hd">Model</div>
+        <div class="cfg-section-body">
+          <div class="cfg-row">
+            <label>Model A (główny)</label>
+            <select class="cfg-select" id="model-a">
+              <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+              <option value="claude-opus-4-5">Claude Opus 4.5</option>
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+            </select>
+          </div>
+          <div class="cfg-row">
+            <label>Model B (A/B test)</label>
+            <select class="cfg-select" id="model-b">
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+              <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+              <option value="claude-opus-4-5">Claude Opus 4.5</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- PARAMETRY -->
+      <div class="cfg-section">
+        <div class="cfg-section-hd">
+          <span>Parametry</span>
+          <div id="token-pct" style="font-size:9px;color:var(--acc2)">0%</div>
+        </div>
+        <div class="cfg-section-body">
+          <div class="cfg-row">
+            <label>Max Tokens <span id="mt-val" style="color:var(--acc)">300</span></label>
+            <div class="slider-row">
+              <input type="range" class="cfg-slider" id="max-tokens" min="50" max="2000" value="300" step="50" oninput="updateSliders()"/>
+              <div class="slider-val" id="mt-display">300</div>
+            </div>
+            <div class="token-bar-wrap"><div class="token-bar" id="token-bar" style="width:15%"></div></div>
+          </div>
+          <div class="cfg-row">
+            <label>Temperature <span style="color:var(--muted);font-size:9px">(0=deterministyczny, 1=kreatywny)</span></label>
+            <div class="slider-row">
+              <input type="range" class="cfg-slider" id="temperature" min="0" max="1" value="0.7" step="0.05" oninput="updateSliders()"/>
+              <div class="slider-val" id="temp-display">0.70</div>
+            </div>
+          </div>
+          <div class="cfg-row">
+            <label>Chunks kontekstu <span style="color:var(--muted);font-size:9px">(ile ostatnich wpisów)</span></label>
+            <div class="slider-row">
+              <input type="range" class="cfg-slider" id="ctx-chunks" min="1" max="30" value="10" step="1" oninput="updateSliders()"/>
+              <div class="slider-val" id="ctx-display">10</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PERSONA / ZMIENNE -->
+      <div class="cfg-section">
+        <div class="cfg-section-hd">Zmienne kontekstowe</div>
+        <div class="cfg-section-body">
+          <div class="cfg-row">
+            <label>Nazwa użytkownika</label>
+            <input type="text" class="cfg-input" id="var-name" placeholder="np. PYRA, Jan Kowalski..."/>
+          </div>
+          <div class="cfg-row">
+            <label>Persona / styl</label>
+            <textarea class="cfg-textarea" id="var-persona" placeholder="np. Spokojny, suchy humor, mówi mało..."></textarea>
+          </div>
+          <div class="cfg-row">
+            <label>Kontekst rozmowy (symulacja transkryptu)</label>
+            <textarea class="cfg-textarea" id="var-transcript" placeholder="Symulowany transkrypt co streamer/użytkownik powiedział..." style="min-height:70px"></textarea>
+          </div>
+          <div class="cfg-row">
+            <label>Notatki / zasady (symulacja notes panel)</label>
+            <textarea class="cfg-textarea" id="var-notes" placeholder="np. nie mów o polityce, więcej sarkazmu..." style="min-height:50px"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRESET TEMPLATES -->
+      <div class="cfg-section">
+        <div class="cfg-section-hd">Szybkie szablony</div>
+        <div class="cfg-section-body" style="flex-direction:row;flex-wrap:wrap;gap:5px">
+          <button class="btn-sm" onclick="loadTemplate('joke')">😂 Żart</button>
+          <button class="btn-sm" onclick="loadTemplate('fact')">🤔 Ciekawostka</button>
+          <button class="btn-sm" onclick="loadTemplate('move')">📋 Ruch</button>
+          <button class="btn-sm" onclick="loadTemplate('sales')">💼 Sales</button>
+          <button class="btn-sm" onclick="loadTemplate('coach')">🎯 Coach</button>
+          <button class="btn-sm" onclick="loadTemplate('plan')">📅 Plan</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 2: PROMPTS ═══ -->
+  <div class="panel">
+    <div class="panel-hd">
+      <div class="panel-title">Prompty</div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <div class="badge acc" id="prompt-tokens-badge">0 tok</div>
+        <button class="btn-sm" onclick="clearPrompts()">WYCZYŚĆ</button>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="prompt-tabs">
+      <div class="ptab active" id="ptab-sys" onclick="switchPromptTab('sys')">SYSTEM</div>
+      <div class="ptab" id="ptab-user" onclick="switchPromptTab('user')">USER</div>
+      <div class="ptab" id="ptab-sys-b" onclick="switchPromptTab('sys-b')">SYSTEM B</div>
+      <div class="ptab" id="ptab-user-b" onclick="switchPromptTab('user-b')">USER B</div>
+    </div>
+
+    <textarea class="prompt-editor" id="prompt-sys"
+      placeholder="System prompt — definiuje rolę i zachowanie AI. Użyj {{name}}, {{persona}}, {{transcript}}, {{notes}} żeby wstrzyknąć zmienne."
+      oninput="updatePromptStats()"></textarea>
+
+    <textarea class="prompt-editor" id="prompt-user" style="display:none"
+      placeholder="User message — to co 'wysyła' użytkownik do AI. Możesz użyć {{transcript}}, {{notes}}, {{name}}."
+      oninput="updatePromptStats()"></textarea>
+
+    <textarea class="prompt-editor" id="prompt-sys-b" style="display:none"
+      placeholder="System prompt B — alternatywna wersja do porównania A/B."
+      oninput="updatePromptStats()"></textarea>
+
+    <textarea class="prompt-editor" id="prompt-user-b" style="display:none"
+      placeholder="User message B — alternatywna wersja do porównania A/B."
+      oninput="updatePromptStats()"></textarea>
+
+    <div class="prompt-footer">
+      <div class="prompt-stats">
+        <div>SYS: <span id="ps-sys">0</span> tok</div>
+        <div>USER: <span id="ps-user">0</span> tok</div>
+        <div>SYS-B: <span id="ps-sys-b">0</span> tok</div>
+        <div>USER-B: <span id="ps-user-b">0</span> tok</div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">
+        Zmienne: <span style="color:var(--acc)">{{name}} {{persona}} {{transcript}} {{notes}}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 3: RESPONSE ═══ -->
+  <div class="panel">
+    <div class="panel-hd">
+      <div class="panel-title">Odpowiedzi</div>
+      <div style="display:flex;gap:5px">
+        <button class="btn-sm" onclick="exportResults()">EKSPORT JSON</button>
+        <button class="btn-sm" onclick="copyLastResponse()">KOPIUJ</button>
+      </div>
+    </div>
+
+    <div class="run-bar">
+      <button class="btn-run" id="btn-run" onclick="runA()">
+        ▶ RUN A
+      </button>
+      <button class="btn-ab" id="btn-ab" onclick="runAB()">
+        ⇄ RUN A/B
+      </button>
+      <div style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;color:var(--muted)">
+        <span>Auto-inject zmiennych:</span>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+          <input type="checkbox" id="auto-inject" checked style="accent-color:var(--acc)"/>
+          <span>ON</span>
+        </label>
+      </div>
+      <button class="btn-clear-hist" onclick="clearResponses()">WYCZYŚĆ WYNIKI</button>
+    </div>
+
+    <div class="thinking-row" id="thinking-row">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span id="thinking-lbl">Czekam na odpowiedź...</span>
+    </div>
+
+    <div class="response-scroll" id="response-scroll">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;color:var(--muted);font-family:var(--mono);font-size:11px;text-align:center;">
+        <div style="font-size:24px;opacity:0.2">▶</div>
+        <div>Skonfiguruj prompty i kliknij RUN A</div>
+        <div style="font-size:9px;opacity:0.6">RUN A/B porównuje dwa prompty jednocześnie</div>
+      </div>
+    </div>
+
+    <div class="hist-summary">
+      <div class="hist-stat">
+        <div class="hist-stat-val" id="hs-runs">0</div>
+        <div class="hist-stat-lbl">Uruchomień</div>
+      </div>
+      <div style="width:1px;height:24px;background:var(--b2)"></div>
+      <div class="hist-stat">
+        <div class="hist-stat-val g" id="hs-tokens">0</div>
+        <div class="hist-stat-lbl">Łączne tokeny</div>
+      </div>
+      <div style="width:1px;height:24px;background:var(--b2)"></div>
+      <div class="hist-stat">
+        <div class="hist-stat-val p" id="hs-cost">$0.0000</div>
+        <div class="hist-stat-lbl">Łączny koszt</div>
+      </div>
+      <div style="width:1px;height:24px;background:var(--b2)"></div>
+      <div class="hist-stat">
+        <div class="hist-stat-val" id="hs-avg-ms">—</div>
+        <div class="hist-stat-lbl">Śr. czas (ms)</div>
+      </div>
+      <div style="width:1px;height:24px;background:var(--b2)"></div>
+      <div class="hist-stat">
+        <div class="hist-stat-val" id="hs-avg-tok">—</div>
+        <div class="hist-stat-lbl">Śr. tokeny/run</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 4: LIVE CONVERSATION ═══ -->
+  <div class="panel conv-panel">
+    <div class="panel-hd">
+      <div class="panel-title">Live Rozmowa</div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <div class="badge" id="conv-chunk-badge" style="color:var(--muted)">0 chunków</div>
+        <button class="btn-sm" onclick="clearConv()">WYCZYŚĆ</button>
+      </div>
+    </div>
+
+    <!-- SOURCE BUTTONS -->
+    <div class="conv-sources">
+      <button class="src-btn" id="btn-mic" onclick="toggleMic()">
+        <div class="src-btn-dot"></div>MIC (TY)
+      </button>
+      <button class="src-btn" id="btn-sys" onclick="toggleSys()">
+        <div class="src-btn-dot"></div>SYSTEM (ROZMÓWCA)
+      </button>
+      <button class="btn-sm acc" onclick="refreshCoachCards()" style="margin-left:auto">↻ COACH</button>
+    </div>
+
+    <!-- VOLUME METERS -->
+    <div class="vol-meters">
+      <div class="vol-meter-wrap">
+        <div class="vol-meter-lbl">🎙 TY</div>
+        <div class="vol-bars-row" id="mic-bars"></div>
+      </div>
+      <div class="vol-meter-wrap">
+        <div class="vol-meter-lbl">🔊 ROZMÓWCA</div>
+        <div class="vol-bars-row" id="sys-bars"></div>
+      </div>
+    </div>
+
+    <!-- 3 COACHING CARDS -->
+    <div class="coach-cards">
+      <div class="cc" id="cc-joke" onclick="useCard('joke')">
+        <div class="cc-hd">
+          <div class="cc-type joke" id="cc-joke-type">😂 ŻART</div>
+          <button class="cc-refresh" onclick="event.stopPropagation();refreshCard('joke')">↻</button>
+        </div>
+        <div class="cc-body loading" id="cc-joke-body">Zacznij nagrywać — AI wygeneruje żart.</div>
+      </div>
+      <div class="cc" id="cc-fact" onclick="useCard('fact')">
+        <div class="cc-hd">
+          <div class="cc-type fact" id="cc-fact-type">🤔 CIEKAWOSTKA</div>
+          <button class="cc-refresh" onclick="event.stopPropagation();refreshCard('fact')">↻</button>
+        </div>
+        <div class="cc-body loading" id="cc-fact-body">Zacznij nagrywać — AI dobierze ciekawostkę.</div>
+      </div>
+      <div class="cc" id="cc-move" onclick="useCard('move')">
+        <div class="cc-hd">
+          <div class="cc-type move" id="cc-move-type">📋 NASTĘPNY RUCH</div>
+          <button class="cc-refresh" onclick="event.stopPropagation();refreshCard('move')">↻</button>
+        </div>
+        <div class="cc-body loading" id="cc-move-body">Zacznij nagrywać — AI podpowie co zrobić.</div>
+      </div>
+    </div>
+
+    <!-- COACH THINKING -->
+    <div class="cc-thinking" id="cc-thinking">
+      <div class="dots"><span></span><span></span><span></span></div>GENERUJĘ PODPOWIEDZI...
+    </div>
+
+    <!-- TRANSCRIPT -->
+    <div class="conv-scroll" id="conv-scroll">
+      <div class="conv-empty" id="conv-empty">
+        <div class="conv-empty-ico">💬</div>
+        <div style="font-size:11px;line-height:1.6">
+          Włącz <strong>MIC</strong> żeby nagrywać siebie.<br>
+          Włącz <strong>SYSTEM</strong> żeby nagrywać rozmówcę<br>
+          <span style="font-size:10px;color:var(--muted2)">(wymaga udostępnienia karty/ekranu z dźwiękiem)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="conv-notes">
+      <div class="conv-notes-hd">
+        <div class="panel-title">Notatki & Korekty</div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted2)" id="cn-count">0</div>
+      </div>
+      <div class="conv-notes-list" id="cn-list">
+        <div style="font-size:10px;color:var(--muted2);text-align:center;padding:6px">Brak notatek</div>
+      </div>
+      <div class="conv-notes-input">
+        <select class="cn-type" id="cn-type">
+          <option value="rule">📌</option>
+          <option value="correction">⚡</option>
+          <option value="general">📝</option>
+        </select>
+        <input type="text" class="cn-input" id="cn-input"
+          placeholder="np. nie mów o cenie, więcej pytań..."
+          onkeydown="if(event.key==='Enter')addConvNote()"/>
+        <button class="cn-add" onclick="addConvNote()">+</button>
+      </div>
+    </div>
+
+  </div><!-- end conv-panel -->
+
+</div>
+
+<div class="err-toast" id="err-toast"></div>
+<div class="ok-toast" id="ok-toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+const G = {
+  runs: 0,
+  totalTokens: 0,
+  totalCostUSD: 0,
+  totalMs: 0,
+  responses: [],
+  currentPromptTab: 'sys',
+
+  // cost per token (approximate, claude sonnet 4)
+  COSTS: {
+    'claude-sonnet-4-20250514': { in: 3/1e6, out: 15/1e6 },
+    'claude-opus-4-5':          { in: 15/1e6, out: 75/1e6 },
+    'claude-haiku-4-5-20251001':{ in: 0.8/1e6, out: 4/1e6 }
+  }
+};
+
+// ═══════════════════════════════════════════════════════════
+//  SLIDERS
+// ═══════════════════════════════════════════════════════════
+function updateSliders() {
+  const mt = document.getElementById('max-tokens').value;
+  const tmp = parseFloat(document.getElementById('temperature').value);
+  const ctx = document.getElementById('ctx-chunks').value;
+
+  document.getElementById('mt-display').textContent = mt;
+  document.getElementById('temp-display').textContent = tmp.toFixed(2);
+  document.getElementById('ctx-display').textContent = ctx;
+
+  const pct = Math.round(mt / 2000 * 100);
+  document.getElementById('token-pct').textContent = pct + '%';
+  const bar = document.getElementById('token-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'token-bar' + (pct > 85 ? ' over' : pct > 60 ? ' warn' : '');
+
+  updatePromptStats();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PROMPT TABS
+// ═══════════════════════════════════════════════════════════
+function switchPromptTab(tab) {
+  G.currentPromptTab = tab;
+  ['sys','user','sys-b','user-b'].forEach(t => {
+    document.getElementById(`ptab-${t}`).classList.toggle('active', t === tab);
+    document.getElementById(`prompt-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+}
+
+function updatePromptStats() {
+  ['sys','user','sys-b','user-b'].forEach(t => {
+    const txt = document.getElementById(`prompt-${t}`).value;
+    const toks = estimateTokens(txt);
+    document.getElementById(`ps-${t}`).textContent = toks;
+  });
+  const total = ['sys','user','sys-b','user-b'].reduce((s,t) =>
+    s + estimateTokens(document.getElementById(`prompt-${t}`).value), 0);
+  document.getElementById('prompt-tokens-badge').textContent = total + ' tok';
+}
+
+function estimateTokens(text) {
+  // rough estimate: 1 token ≈ 4 chars
+  return Math.ceil((text || '').length / 4);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  VARIABLE INJECTION
+// ═══════════════════════════════════════════════════════════
+function injectVars(text) {
+  if (!document.getElementById('auto-inject').checked) return text;
+  const name = document.getElementById('var-name').value || 'Użytkownik';
+  const persona = document.getElementById('var-persona').value || '';
+  const transcript = document.getElementById('var-transcript').value || '';
+  const notes = document.getElementById('var-notes').value || '';
+  return text
+    .replace(/\{\{name\}\}/g, name)
+    .replace(/\{\{persona\}\}/g, persona)
+    .replace(/\{\{transcript\}\}/g, transcript)
+    .replace(/\{\{notes\}\}/g, notes);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RUN
+// ═══════════════════════════════════════════════════════════
+async function runA() {
+  const key = document.getElementById('anthropic-key').value.trim();
+  if (!key.startsWith('sk-ant-')) { showErr('Podaj klucz Anthropic (sk-ant-...)'); return; }
+
+  const sysRaw = document.getElementById('prompt-sys').value;
+  const userRaw = document.getElementById('prompt-user').value;
+  if (!sysRaw && !userRaw) { showErr('Wpisz przynajmniej jeden prompt'); return; }
+
+  setThinking(true, 'Model A — czekam na odpowiedź...');
+  document.getElementById('btn-run').disabled = true;
+  document.getElementById('btn-ab').disabled = true;
+
+  const model = document.getElementById('model-a').value;
+  const sys = injectVars(sysRaw);
+  const user = injectVars(userRaw) || 'Respond based on the system prompt.';
+
+  try {
+    const result = await callAPI(key, model, sys, user);
+    addResponse({ ...result, label: 'A', model, sys: sysRaw, user: userRaw });
+  } catch(e) {
+    addResponse({ error: e.message, label: 'A', model, sys: sysRaw, user: userRaw });
+  } finally {
+    setThinking(false);
+    document.getElementById('btn-run').disabled = false;
+    document.getElementById('btn-ab').disabled = false;
+  }
+}
+
+async function runAB() {
+  const key = document.getElementById('anthropic-key').value.trim();
+  if (!key.startsWith('sk-ant-')) { showErr('Podaj klucz Anthropic (sk-ant-...)'); return; }
+
+  const sysA = document.getElementById('prompt-sys').value;
+  const userA = document.getElementById('prompt-user').value;
+  const sysB = document.getElementById('prompt-sys-b').value || sysA;
+  const userB = document.getElementById('prompt-user-b').value || userA;
+
+  if (!sysA && !userA) { showErr('Wpisz przynajmniej prompt A'); return; }
+
+  setThinking(true, 'A/B — uruchamiam równolegle...');
+  document.getElementById('btn-run').disabled = true;
+  document.getElementById('btn-ab').disabled = true;
+
+  const modelA = document.getElementById('model-a').value;
+  const modelB = document.getElementById('model-b').value;
+
+  try {
+    const [resultA, resultB] = await Promise.all([
+      callAPI(key, modelA, injectVars(sysA), injectVars(userA) || 'Respond based on the system prompt.').catch(e => ({ error: e.message })),
+      callAPI(key, modelB, injectVars(sysB), injectVars(userB) || 'Respond based on the system prompt.').catch(e => ({ error: e.message }))
+    ]);
+
+    addResponse({ ...resultA, label: 'A', model: modelA, sys: sysA, user: userA });
+    addResponseB({ ...resultB, label: 'B', model: modelB, sys: sysB, user: userB });
+  } finally {
+    setThinking(false);
+    document.getElementById('btn-run').disabled = false;
+    document.getElementById('btn-ab').disabled = false;
+  }
+}
+
+async function callAPI(key, model, system, user) {
+  const maxTokens = parseInt(document.getElementById('max-tokens').value);
+  const temperature = parseFloat(document.getElementById('temperature').value);
+
+  const t0 = Date.now();
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      temperature,
+      system: system || undefined,
+      messages: [{ role: 'user', content: user }]
+    })
+  });
+
+  const ms = Date.now() - t0;
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  const text = data.content?.[0]?.text?.trim() || '';
+  const inTok = data.usage?.input_tokens || 0;
+  const outTok = data.usage?.output_tokens || 0;
+  const cost = calcCost(model, inTok, outTok);
+
+  // update global stats
+  G.runs++;
+  G.totalTokens += inTok + outTok;
+  G.totalCostUSD += cost;
+  G.totalMs += ms;
+  updateGlobalStats();
+
+  return { text, inTok, outTok, totalTok: inTok + outTok, cost, ms };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER RESPONSE
+// ═══════════════════════════════════════════════════════════
+function addResponse(r) {
+  G.responses.push({ ...r, ts: now() });
+  const scroll = document.getElementById('response-scroll');
+  if (scroll.querySelector('[data-empty]')) scroll.innerHTML = '';
+
+  const card = document.createElement('div');
+  card.className = 'resp-card' + (r.error ? ' error' : ' success');
+
+  card.innerHTML = `
+    <div class="resp-card-hd">
+      <div class="resp-card-meta">
+        <div class="resp-run-num">#${G.runs}</div>
+        <div class="ab-label a">A</div>
+        <div class="resp-model">${r.model}</div>
+        <div class="resp-ts">${r.ts || now()}</div>
+      </div>
+      <div class="resp-tags">
+        ${r.error ? `<div class="resp-tag err">ERROR</div>` : `
+        <div class="resp-tag tok">${r.totalTok} tok (${r.inTok}↑ ${r.outTok}↓)</div>
+        <div class="resp-tag cost">$${r.cost?.toFixed(5)}</div>
+        <div class="resp-tag ms">${r.ms}ms</div>`}
+      </div>
+    </div>
+    <div class="resp-body">
+      <div class="resp-text ${r.error ? 'error' : ''}">${esc(r.error || r.text)}</div>
+    </div>
+    <div class="resp-prompt-preview">
+      <strong>SYS:</strong> ${esc((r.sys||'').substring(0,120))}${(r.sys||'').length>120?'...':''}<br>
+      <strong>USR:</strong> ${esc((r.user||'').substring(0,80))}${(r.user||'').length>80?'...':''}
+    </div>`;
+
+  scroll.appendChild(card);
+  scroll.scrollTop = scroll.scrollHeight;
+  updateHistSummary();
+}
+
+function addResponseB(r) {
+  G.responses.push({ ...r, ts: now() });
+  const scroll = document.getElementById('response-scroll');
+
+  const card = document.createElement('div');
+  card.className = 'resp-card ab-b' + (r.error ? ' error' : '');
+
+  card.innerHTML = `
+    <div class="resp-card-hd">
+      <div class="resp-card-meta">
+        <div class="resp-run-num">#${G.runs}</div>
+        <div class="ab-label b">B</div>
+        <div class="resp-model b">${r.model}</div>
+        <div class="resp-ts">${r.ts || now()}</div>
+      </div>
+      <div class="resp-tags">
+        ${r.error ? `<div class="resp-tag err">ERROR</div>` : `
+        <div class="resp-tag tok">${r.totalTok} tok (${r.inTok}↑ ${r.outTok}↓)</div>
+        <div class="resp-tag cost">$${r.cost?.toFixed(5)}</div>
+        <div class="resp-tag ms">${r.ms}ms</div>`}
+      </div>
+    </div>
+    <div class="resp-body">
+      <div class="resp-text ${r.error ? 'error' : ''}">${esc(r.error || r.text)}</div>
+    </div>
+    <div class="resp-prompt-preview">
+      <strong>SYS-B:</strong> ${esc((r.sys||'').substring(0,120))}${(r.sys||'').length>120?'...':''}<br>
+      <strong>USR-B:</strong> ${esc((r.user||'').substring(0,80))}${(r.user||'').length>80?'...':''}
+    </div>`;
+
+  scroll.appendChild(card);
+  scroll.scrollTop = scroll.scrollHeight;
+  updateHistSummary();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TEMPLATES
+// ═══════════════════════════════════════════════════════════
+const TEMPLATES = {
+  joke: {
+    sys: `Jesteś AI Coachem dla {{name}}.
+Persona: {{persona}}
+Notatki i zasady: {{notes}}
+Zadanie: generujesz JEDEN żart pasujący do rozmowy. Maks 2 zdania. Odpowiedz TYLKO żartem.`,
+    user: `Ostatnie słowa użytkownika:\n"{{transcript}}"\n\nWygeneruj pasujący żart.`
+  },
+  fact: {
+    sys: `Jesteś AI Coachem dla {{name}}.
+Persona: {{persona}}
+Zadanie: generujesz JEDNĄ ciekawostkę pasującą do tematu rozmowy. Maks 2 zdania.`,
+    user: `Kontekst rozmowy:\n"{{transcript}}"\n\nWygeneruj ciekawostkę.`
+  },
+  move: {
+    sys: `Jesteś AI Coachem dla {{name}}.
+Persona: {{persona}}
+Notatki: {{notes}}
+Zadanie: podajesz JEDEN konkretny następny ruch — co powiedzieć lub zrobić. Maks 2 zdania.`,
+    user: `Ostatnie słowa:\n"{{transcript}}"\n\nCo teraz?`
+  },
+  sales: {
+    sys: `Jesteś AI Coachem dla handlowca {{name}}.
+Profil: {{persona}}
+Zasady: {{notes}}
+Twoja rola: pomagasz zamknąć deal. Gdy słyszysz obiekcję — podaj kontrę. Gdy masz szansę — sugeruj zamknięcie.`,
+    user: `Rozmowa z klientem:\n"{{transcript}}"\n\nJak odpowiedzieć?`
+  },
+  coach: {
+    sys: `Jesteś executive coachem dla {{name}}.
+Persona klienta: {{persona}}
+Notatki z sesji: {{notes}}
+Zadanie: na podstawie tego co mówi klient — daj jedną konkretną obserwację lub pytanie które pomoże mu się rozwinąć.`,
+    user: `Klient powiedział:\n"{{transcript}}"\n\nJak odpowiedzieć jako coach?`
+  },
+  plan: {
+    sys: `Jesteś AI Coachem dla {{name}}.
+Persona: {{persona}}
+Tworzysz plan rozmowy/streamu. Pisz konkretne zdania do powiedzenia, nie ogólniki.`,
+    user: `Temat rozmowy: {{transcript}}\nDodatkowe uwagi: {{notes}}\n\nStwórz plan z sekcjami.`
+  }
+};
+
+function loadTemplate(key) {
+  const t = TEMPLATES[key];
+  if (!t) return;
+  document.getElementById('prompt-sys').value = t.sys;
+  document.getElementById('prompt-user').value = t.user;
+  switchPromptTab('sys');
+  updatePromptStats();
+  showOk(`Szablon "${key}" wczytany`);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PRESET SAVE/LOAD
+// ═══════════════════════════════════════════════════════════
+function savePreset() {
+  const preset = {
+    sys: document.getElementById('prompt-sys').value,
+    user: document.getElementById('prompt-user').value,
+    sysB: document.getElementById('prompt-sys-b').value,
+    userB: document.getElementById('prompt-user-b').value,
+    modelA: document.getElementById('model-a').value,
+    modelB: document.getElementById('model-b').value,
+    maxTokens: document.getElementById('max-tokens').value,
+    temperature: document.getElementById('temperature').value,
+    ctxChunks: document.getElementById('ctx-chunks').value,
+    varName: document.getElementById('var-name').value,
+    varPersona: document.getElementById('var-persona').value,
+    varTranscript: document.getElementById('var-transcript').value,
+    varNotes: document.getElementById('var-notes').value,
+  };
+  localStorage.setItem('neotalk_playground_preset', JSON.stringify(preset));
+  showOk('Preset zapisany!');
+}
+
+function loadPreset() {
+  try {
+    const saved = localStorage.getItem('neotalk_playground_preset');
+    if (!saved) { showErr('Brak zapisanego presetu'); return; }
+    const p = JSON.parse(saved);
+    document.getElementById('prompt-sys').value = p.sys || '';
+    document.getElementById('prompt-user').value = p.user || '';
+    document.getElementById('prompt-sys-b').value = p.sysB || '';
+    document.getElementById('prompt-user-b').value = p.userB || '';
+    if (p.modelA) document.getElementById('model-a').value = p.modelA;
+    if (p.modelB) document.getElementById('model-b').value = p.modelB;
+    if (p.maxTokens) document.getElementById('max-tokens').value = p.maxTokens;
+    if (p.temperature) document.getElementById('temperature').value = p.temperature;
+    if (p.ctxChunks) document.getElementById('ctx-chunks').value = p.ctxChunks;
+    document.getElementById('var-name').value = p.varName || '';
+    document.getElementById('var-persona').value = p.varPersona || '';
+    document.getElementById('var-transcript').value = p.varTranscript || '';
+    document.getElementById('var-notes').value = p.varNotes || '';
+    updateSliders();
+    updatePromptStats();
+    showOk('Preset wczytany!');
+  } catch(e) { showErr('Błąd wczytywania presetu'); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════════════════
+function calcCost(model, inTok, outTok) {
+  const c = G.COSTS[model] || G.COSTS['claude-sonnet-4-20250514'];
+  return inTok * c.in + outTok * c.out;
+}
+
+function updateGlobalStats() {
+  document.getElementById('total-runs').textContent = G.runs;
+  document.getElementById('total-tokens').textContent = G.totalTokens.toLocaleString();
+  const costEl = document.getElementById('total-cost');
+  costEl.textContent = '$' + G.totalCostUSD.toFixed(4);
+  costEl.className = 'cost-val' + (G.totalCostUSD > 0.5 ? ' warn' : '');
+}
+
+function updateHistSummary() {
+  const successful = G.responses.filter(r => !r.error);
+  document.getElementById('hs-runs').textContent = G.responses.length;
+  document.getElementById('hs-tokens').textContent = G.totalTokens.toLocaleString();
+  document.getElementById('hs-cost').textContent = '$' + G.totalCostUSD.toFixed(4);
+  if (G.runs > 0) {
+    document.getElementById('hs-avg-ms').textContent = Math.round(G.totalMs / G.runs) + 'ms';
+    document.getElementById('hs-avg-tok').textContent = Math.round(G.totalTokens / G.runs);
+  }
+}
+
+function resetStats() {
+  G.runs = 0; G.totalTokens = 0; G.totalCostUSD = 0; G.totalMs = 0;
+  updateGlobalStats(); updateHistSummary();
+  showOk('Statystyki zresetowane');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════════
+function setThinking(on, msg) {
+  const row = document.getElementById('thinking-row');
+  row.classList.toggle('on', on);
+  if (msg) document.getElementById('thinking-lbl').textContent = msg;
+}
+
+function clearPrompts() {
+  ['sys','user','sys-b','user-b'].forEach(t => {
+    document.getElementById(`prompt-${t}`).value = '';
+  });
+  updatePromptStats();
+}
+
+function clearResponses() {
+  G.responses = [];
+  const scroll = document.getElementById('response-scroll');
+  scroll.innerHTML = `<div data-empty style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;color:var(--muted);font-family:var(--mono);font-size:11px;text-align:center;"><div style="font-size:24px;opacity:0.2">▶</div><div>Skonfiguruj prompty i kliknij RUN A</div></div>`;
+  updateHistSummary();
+}
+
+function copyLastResponse() {
+  const last = G.responses.filter(r => !r.error).pop();
+  if (!last) { showErr('Brak odpowiedzi do skopiowania'); return; }
+  navigator.clipboard.writeText(last.text).then(() => showOk('Skopiowano!')).catch(() => showErr('Błąd'));
+}
+
+function exportResults() {
+  if (!G.responses.length) { showErr('Brak wyników do eksportu'); return; }
+  const data = {
+    exported: new Date().toISOString(),
+    totalRuns: G.runs,
+    totalTokens: G.totalTokens,
+    totalCostUSD: G.totalCostUSD,
+    responses: G.responses
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = `neotalk-playground-${Date.now()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  showOk('Wyeksportowano!');
+}
+
+function showErr(msg) {
+  const t = document.getElementById('err-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function showOk(msg) {
+  const t = document.getElementById('ok-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function now() {
+  return new Date().toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+function esc(t) {
+  return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LIVE CONVERSATION — STATE
+// ═══════════════════════════════════════════════════════════
+const C = {
+  // mic (YOU)
+  micOn: false, micRecorder: null, micChunks: [], micStream: null,
+  micAnalyser: null, micFrame: null,
+  // system audio (THEM)
+  sysOn: false, sysRecorder: null, sysChunks: [], sysStream: null,
+  sysAnalyser: null, sysFrame: null,
+  // shared
+  chunkDur: 7000, chunkTimer: null, chunkCount: 0,
+  conversation: [],   // {speaker:'you'|'them', text, time}
+  notes: [],
+  cards: { joke:'', fact:'', move:'' },
+  cardThinking: false,
+  autoRefreshEvery: 3,   // refresh cards every N chunks
+  VOL: 16
+};
+
+// ── INIT VOLUME BARS ─────────────────────────────────────────
+function initConvBars() {
+  ['mic-bars','sys-bars'].forEach(id => {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    for (let i = 0; i < C.VOL; i++) {
+      const b = document.createElement('div');
+      b.className = 'vb'; b.id = `${id}-${i}`; el.appendChild(b);
+    }
+  });
+}
+
+function setConvVol(prefix, level) {
+  const n = Math.round(level * C.VOL);
+  const cls = prefix === 'mic' ? 'mic-on' : 'sys-on';
+  for (let i = 0; i < C.VOL; i++) {
+    const el = document.getElementById(`${prefix}-bars-${i}`);
+    if (!el) continue;
+    if (i < n) { el.classList.add(cls); el.style.height = (3 + Math.random()*13) + 'px'; }
+    else { el.classList.remove(cls); el.style.height = '3px'; }
+  }
+}
+
+function resetConvVol(prefix) {
+  for (let i = 0; i < C.VOL; i++) {
+    const el = document.getElementById(`${prefix}-bars-${i}`);
+    if (el) { el.className = 'vb'; el.style.height = '3px'; }
+  }
+}
+
+// ── MIC TOGGLE ───────────────────────────────────────────────
+async function toggleMic() {
+  C.micOn ? stopMic() : await startMic();
+}
+
+async function startMic() {
+  const key = document.getElementById('openai-key').value.trim();
+  if (!key.startsWith('sk-')) { showErr('Podaj klucz OpenAI (sk-...) do transkrypcji'); return; }
+
+  try {
+    C.micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch(e) { showErr('Brak dostępu do mikrofonu: ' + e.message); return; }
+
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  C.micAnalyser = ctx.createAnalyser(); C.micAnalyser.fftSize = 256;
+  ctx.createMediaStreamSource(C.micStream).connect(C.micAnalyser);
+  const arr = new Uint8Array(C.micAnalyser.frequencyBinCount);
+  (function draw() { C.micFrame = requestAnimationFrame(draw); C.micAnalyser.getByteFrequencyData(arr); setConvVol('mic', arr.reduce((a,b)=>a+b,0)/arr.length/128); })();
+
+  C.micRecorder = new MediaRecorder(C.micStream, { mimeType: getBestMime() });
+  C.micChunks = [];
+  C.micRecorder.ondataavailable = e => { if (e.data.size > 0) C.micChunks.push(e.data); };
+  C.micRecorder.onstop = async () => {
+    if (!C.micChunks.length) return;
+    const blob = new Blob(C.micChunks, { type: C.micRecorder.mimeType });
+    C.micChunks = [];
+    await transcribeConv(blob, 'you');
+  };
+
+  C.micRecorder.start();
+  C.micOn = true;
+  document.getElementById('btn-mic').className = 'src-btn on-mic';
+  startConvChunkTimer();
+}
+
+function stopMic() {
+  C.micOn = false;
+  if (C.micRecorder?.state !== 'inactive') C.micRecorder.stop();
+  C.micStream?.getTracks().forEach(t => t.stop());
+  C.micStream = null;
+  if (C.micFrame) { cancelAnimationFrame(C.micFrame); C.micFrame = null; }
+  resetConvVol('mic');
+  document.getElementById('btn-mic').className = 'src-btn';
+  if (!C.sysOn) stopConvChunkTimer();
+}
+
+// ── SYSTEM AUDIO TOGGLE ──────────────────────────────────────
+async function toggleSys() {
+  C.sysOn ? stopSys() : await startSys();
+}
+
+async function startSys() {
+  const key = document.getElementById('openai-key').value.trim();
+  if (!key.startsWith('sk-')) { showErr('Podaj klucz OpenAI (sk-...) do transkrypcji'); return; }
+
+  showOk('Wybierz kartę/okno z dźwiękiem rozmówcy i zaznacz "Udostępnij dźwięk"');
+
+  try {
+    C.sysStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,   // required by some browsers even if we don't want video
+      audio: { echoCancellation: false, noiseSuppression: false, sampleRate: 44100 }
+    });
+    // stop video track immediately — we only want audio
+    C.sysStream.getVideoTracks().forEach(t => t.stop());
+    const audioTracks = C.sysStream.getAudioTracks();
+    if (!audioTracks.length) { showErr('Brak dźwięku — zaznacz "Udostępnij dźwięk" przy wyborze źródła'); C.sysStream = null; return; }
+  } catch(e) {
+    if (e.name !== 'NotAllowedError') showErr('Błąd audio systemowego: ' + e.message);
+    return;
+  }
+
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  C.sysAnalyser = ctx.createAnalyser(); C.sysAnalyser.fftSize = 256;
+  ctx.createMediaStreamSource(C.sysStream).connect(C.sysAnalyser);
+  const arr = new Uint8Array(C.sysAnalyser.frequencyBinCount);
+  (function draw() { C.sysFrame = requestAnimationFrame(draw); C.sysAnalyser.getByteFrequencyData(arr); setConvVol('sys', arr.reduce((a,b)=>a+b,0)/arr.length/128); })();
+
+  C.sysRecorder = new MediaRecorder(C.sysStream, { mimeType: getBestMime() });
+  C.sysChunks = [];
+  C.sysRecorder.ondataavailable = e => { if (e.data.size > 0) C.sysChunks.push(e.data); };
+  C.sysRecorder.onstop = async () => {
+    if (!C.sysChunks.length) return;
+    const blob = new Blob(C.sysChunks, { type: C.sysRecorder.mimeType });
+    C.sysChunks = [];
+    await transcribeConv(blob, 'them');
+  };
+
+  // handle if user stops sharing from browser UI
+  C.sysStream.getAudioTracks()[0].onended = () => stopSys();
+
+  C.sysRecorder.start();
+  C.sysOn = true;
+  document.getElementById('btn-sys').className = 'src-btn on-sys';
+  startConvChunkTimer();
+}
+
+function stopSys() {
+  C.sysOn = false;
+  if (C.sysRecorder?.state !== 'inactive') C.sysRecorder.stop();
+  C.sysStream?.getTracks().forEach(t => t.stop());
+  C.sysStream = null;
+  if (C.sysFrame) { cancelAnimationFrame(C.sysFrame); C.sysFrame = null; }
+  resetConvVol('sys');
+  document.getElementById('btn-sys').className = 'src-btn';
+  if (!C.micOn) stopConvChunkTimer();
+}
+
+// ── CHUNK TIMER (shared for both sources) ───────────────────
+function startConvChunkTimer() {
+  if (C.chunkTimer) return; // already running
+  C.chunkTimer = setInterval(() => {
+    if (C.micOn && C.micRecorder?.state === 'recording') {
+      C.micRecorder.stop();
+      setTimeout(() => { if (C.micOn) { C.micChunks=[]; C.micRecorder.start(); } }, 80);
+    }
+    if (C.sysOn && C.sysRecorder?.state === 'recording') {
+      C.sysRecorder.stop();
+      setTimeout(() => { if (C.sysOn) { C.sysChunks=[]; C.sysRecorder.start(); } }, 80);
+    }
+  }, C.chunkDur);
+}
+
+function stopConvChunkTimer() {
+  if (C.chunkTimer) { clearInterval(C.chunkTimer); C.chunkTimer = null; }
+}
+
+// ── WHISPER TRANSCRIPTION ────────────────────────────────────
+async function transcribeConv(blob, speaker) {
+  const key = document.getElementById('openai-key').value.trim();
+  if (blob.size < 600 || !key) return;
+
+  const lang = document.getElementById('cfg-lang')?.value || 'pl';
+  const fd = new FormData();
+  fd.append('file', blob, 'audio.webm');
+  fd.append('model', 'whisper-1');
+  fd.append('language', lang);
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST', headers: { 'Authorization': `Bearer ${key}` }, body: fd
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const text = data.text?.trim();
+    if (!text) return;
+
+    C.chunkCount++;
+    addConvRow(speaker, text);
+
+    document.getElementById('conv-chunk-badge').textContent = C.chunkCount + ' chunków';
+
+    // auto-sync transcript to var-transcript field for prompt testing
+    const recent = C.conversation.slice(-parseInt(document.getElementById('ctx-chunks').value || 10))
+      .map(r => `${r.speaker === 'you' ? 'TY' : 'ROZMÓWCA'}: ${r.text}`).join('\n');
+    document.getElementById('var-transcript').value = recent;
+
+    // auto-refresh cards every N chunks
+    if (C.chunkCount % C.autoRefreshEvery === 0) {
+      refreshCoachCards();
+    }
+
+  } catch(e) { /* silent */ }
+}
+
+// ── CONVERSATION UI ──────────────────────────────────────────
+function addConvRow(speaker, text) {
+  document.getElementById('conv-empty')?.remove();
+  const entry = { speaker, text, time: now() };
+  C.conversation.push(entry);
+  C.conversation = C.conversation.slice(-100);
+
+  const scroll = document.getElementById('conv-scroll');
+  const el = document.createElement('div');
+  el.className = `conv-row ${speaker}`;
+  el.innerHTML = `
+    <div class="conv-speaker">${speaker === 'you' ? 'TY' : 'ON/A'}</div>
+    <div class="conv-bubble">${esc(text)}</div>
+    <div class="conv-ts">${entry.time}</div>`;
+  scroll.appendChild(el);
+  scroll.scrollTop = scroll.scrollHeight;
+  while (scroll.children.length > 100) scroll.removeChild(scroll.firstChild);
+}
+
+function clearConv() {
+  C.conversation = []; C.chunkCount = 0;
+  document.getElementById('conv-scroll').innerHTML =
+    `<div class="conv-empty" id="conv-empty"><div class="conv-empty-ico">💬</div><div style="font-size:11px;line-height:1.6">Włącz <strong>MIC</strong> lub <strong>SYSTEM</strong> żeby rozpocząć.</div></div>`;
+  document.getElementById('conv-chunk-badge').textContent = '0 chunków';
+  document.getElementById('var-transcript').value = '';
+  resetCards();
+}
+
+// ── COACHING CARDS ───────────────────────────────────────────
+async function refreshCoachCards() {
+  await Promise.all(['joke','fact','move'].map(t => refreshCard(t)));
+}
+
+async function refreshCard(type) {
+  const anthKey = document.getElementById('anthropic-key').value.trim();
+  if (!anthKey.startsWith('sk-ant-')) return;
+  if (C.cardThinking) return;
+
+  C.cardThinking = true;
+  document.getElementById('cc-thinking').classList.add('on');
+
+  const recent = C.conversation.slice(-parseInt(document.getElementById('ctx-chunks').value || 10))
+    .map(r => `${r.speaker === 'you' ? 'TY' : 'ROZMÓWCA'}: ${r.text}`).join('\n');
+
+  const name = document.getElementById('var-name').value || 'Użytkownik';
+  const persona = document.getElementById('var-persona').value || '';
+  const notes = C.notes.map(n => n.text).join(' | ');
+
+  const sys = `Jesteś AI Coachem dla ${name}.${persona ? ` Persona: ${persona}.` : ''}
+Słyszysz obustronną rozmowę. Dajesz KRÓTKIE podpowiedzi (maks 2 zdania) dla TY (użytkownik).
+${notes ? `Zasady: ${notes}` : ''}
+Pisz po polsku. Odpowiedź TYLKO gotową podpowiedzią, bez wstępu.`;
+
+  const prompts = {
+    joke: `Na podstawie rozmowy — daj JEDEN gotowy żart lub zabawny komentarz który TY może teraz powiedzieć.`,
+    fact: `Na podstawie tematu rozmowy — podaj JEDNĄ ciekawostkę którą TY może teraz wtrącić.`,
+    move: `Na podstawie przebiegu rozmowy — powiedz co TY powinien teraz zrobić lub powiedzieć (1-2 zdania).`
+  };
+
+  const userMsg = `${prompts[type]}\n\nOstatnia rozmowa:\n${recent || '(brak transkryptu — sugeruj ogólnie)'}`;
+
+  try {
+    const res = await callAPI(anthKey, document.getElementById('model-a').value, sys, userMsg);
+    C.cards[type] = res.text;
+    const bodyEl = document.getElementById(`cc-${type}-body`);
+    const cardEl = document.getElementById(`cc-${type}`);
+    bodyEl.className = 'cc-body';
+    bodyEl.textContent = res.text;
+    cardEl.className = `cc fresh-${type}`;
+  } catch(e) {
+    document.getElementById(`cc-${type}-body`).textContent = 'Błąd — spróbuj ponownie';
+  } finally {
+    C.cardThinking = false;
+    document.getElementById('cc-thinking').classList.remove('on');
+  }
+}
+
+function useCard(type) {
+  // mark used, auto-refresh
+  const el = document.getElementById(`cc-${type}`);
+  el.className = 'cc';
+  setTimeout(() => refreshCard(type), 600);
+}
+
+function resetCards() {
+  ['joke','fact','move'].forEach(t => {
+    document.getElementById(`cc-${t}-body`).className = 'cc-body loading';
+    document.getElementById(`cc-${t}-body`).textContent = 'Zacznij nagrywać...';
+    document.getElementById(`cc-${t}`).className = 'cc';
+  });
+}
+
+// ── CONV NOTES ───────────────────────────────────────────────
+function addConvNote() {
+  const input = document.getElementById('cn-input');
+  const type = document.getElementById('cn-type').value;
+  const text = input.value.trim();
+  if (!text) return;
+  C.notes.unshift({ id: Date.now(), type, text });
+  input.value = '';
+  renderConvNotes();
+  if (C.conversation.length > 0) setTimeout(() => refreshCoachCards(), 200);
+}
+
+function removeConvNote(id) {
+  C.notes = C.notes.filter(n => n.id !== id);
+  renderConvNotes();
+}
+
+function renderConvNotes() {
+  const list = document.getElementById('cn-list');
+  const count = document.getElementById('cn-count');
+  count.textContent = C.notes.length;
+  if (!C.notes.length) {
+    list.innerHTML = `<div style="font-size:10px;color:var(--muted2);text-align:center;padding:6px">Brak notatek</div>`;
+    return;
+  }
+  const icons = { rule:'📌', correction:'⚡', general:'📝' };
+  list.innerHTML = C.notes.map(n => `
+    <div class="cn-item ${n.type}">
+      <div class="cn-tag">${icons[n.type]||'📝'}</div>
+      <div class="cn-text">${esc(n.text)}</div>
+      <button class="cn-del" onclick="removeConvNote(${n.id})">×</button>
+    </div>`).join('');
+}
+
+// ── HELPERS ──────────────────────────────────────────────────
+function getBestMime() {
+  for (const t of ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'])
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+
+// init
+updateSliders();
+updatePromptStats();
+initConvBars();
+renderConvNotes();
+</script>
+</body>
+</html>

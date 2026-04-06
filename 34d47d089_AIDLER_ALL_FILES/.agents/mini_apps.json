@@ -1,0 +1,108 @@
+{
+  "app_id": "69cb00a988093ece2bc50c68",
+  "slug": "neo-app-2bc50c68",
+  "pages": {
+    "AiDLERHub": {
+      "title": "AiDLERHub"
+    },
+    "AuftragRadar": {
+      "title": "AuftragRadar"
+    },
+    "ChurnRadar": {
+      "title": "ChurnRadar"
+    },
+    "ClientPulse": {
+      "title": "ClientPulse"
+    },
+    "CreatorStudio": {
+      "title": "CreatorStudio"
+    },
+    "EleannaHome": {
+      "title": "EleannaHome"
+    },
+    "EventCraft": {
+      "title": "EventCraft"
+    },
+    "FeedbackLoop": {
+      "title": "FeedbackLoop"
+    },
+    "ImmoBewertung": {
+      "title": "ImmoBewertung"
+    },
+    "KathBooking": {
+      "title": "KathBooking"
+    },
+    "KathHome": {
+      "title": "KathHome"
+    },
+    "KlinikFlow": {
+      "title": "KlinikFlow"
+    },
+    "LarsenBooking": {
+      "title": "LarsenBooking"
+    },
+    "LarsenHome": {
+      "title": "LarsenHome"
+    },
+    "LeadTemp": {
+      "title": "LeadTemp"
+    },
+    "LernPfad": {
+      "title": "LernPfad"
+    },
+    "MenuPulse": {
+      "title": "MenuPulse"
+    },
+    "OnboardKit": {
+      "title": "OnboardKit"
+    },
+    "Portfolio": {
+      "title": "Portfolio"
+    },
+    "PriceWatcher": {
+      "title": "PriceWatcher"
+    },
+    "ProjektPuls": {
+      "title": "ProjektPuls"
+    },
+    "ProposalEngine": {
+      "title": "ProposalEngine"
+    },
+    "RechtsAssist": {
+      "title": "RechtsAssist"
+    },
+    "ReparaturBuch": {
+      "title": "ReparaturBuch"
+    },
+    "ReviewHarvester": {
+      "title": "ReviewHarvester"
+    },
+    "RommelBooking": {
+      "title": "RommelBooking"
+    },
+    "RommelHome": {
+      "title": "RommelHome"
+    },
+    "ShiftSwap": {
+      "title": "ShiftSwap"
+    },
+    "StaffMood": {
+      "title": "StaffMood"
+    },
+    "SteuerPilot": {
+      "title": "SteuerPilot"
+    },
+    "StockAlert": {
+      "title": "StockAlert"
+    },
+    "TalentRadar": {
+      "title": "TalentRadar"
+    },
+    "WarrantyVault": {
+      "title": "WarrantyVault"
+    },
+    "VideoIntelligence": {
+      "title": "VideoIntelligence"
+    }
+  }
+}

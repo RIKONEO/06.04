@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "enum": [
+        "Starter",
+        "Growth",
+        "Enterprise"
+      ]
+    },
+    "multiplier": {
+      "type": "number"
+    },
+    "features_list": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "description_de": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Package"
+}

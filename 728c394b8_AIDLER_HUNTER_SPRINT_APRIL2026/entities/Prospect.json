@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string"
+    },
+    "contact_name": {
+      "type": "string"
+    },
+    "contact_title": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "linkedin_url": {
+      "type": "string"
+    },
+    "industry": {
+      "type": "string"
+    },
+    "product_match": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Neu",
+        "Kontaktiert",
+        "Demo gesendet",
+        "Antwort erhalten",
+        "Demo geplant",
+        "Demo gemacht",
+        "Angebot gesendet",
+        "Verhandlung",
+        "Gewonnen",
+        "Verloren",
+        "Pause"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "last_contact_date": {
+      "type": "string"
+    },
+    "next_contact_date": {
+      "type": "string"
+    },
+    "demo_url": {
+      "type": "string"
+    },
+    "demo_sent_at": {
+      "type": "string"
+    },
+    "call_outcome": {
+      "type": "string"
+    },
+    "annual_value": {
+      "type": "number"
+    }
+  },
+  "required": [],
+  "name": "Prospect"
+}

@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "telefon": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "adresse": {
+      "type": "string"
+    },
+    "stadt": {
+      "type": "string"
+    },
+    "notizen": {
+      "type": "string"
+    },
+    "auftraege_anzahl": {
+      "type": "number"
+    },
+    "gesamtwert_eur": {
+      "type": "number"
+    },
+    "letzter_auftrag": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Kunde"
+}

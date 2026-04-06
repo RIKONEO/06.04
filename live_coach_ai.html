@@ -1,0 +1,486 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary)}
+.app{padding:1.5rem 0;max-width:860px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.lbl{font-size:11px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+input[type=text],textarea{width:100%;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:9px 12px;font-size:13px;font-family:var(--font-sans);background:var(--color-background-primary);color:var(--color-text-primary);resize:none}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--color-border-primary)}
+.btn{border-radius:var(--border-radius-md);padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-primary)}
+.btn:hover{background:var(--color-background-secondary)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent}
+.btn-primary:hover{opacity:.85;background:var(--color-text-primary)}
+.btn-danger{background:#E24B4A;color:#fff;border-color:transparent}
+.btn-danger:hover{opacity:.85;background:#E24B4A}
+.setup-page{} .live-page{display:none}
+.topic-chip{display:inline-block;padding:6px 14px;border-radius:99px;font-size:12px;cursor:pointer;border:0.5px solid var(--color-border-tertiary);margin:3px;color:var(--color-text-secondary);background:var(--color-background-secondary);transition:all .15s}
+.topic-chip.sel{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent}
+.persona-mini{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.p-tag{font-size:11px;padding:3px 10px;border-radius:99px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary)}
+.live-layout{display:grid;grid-template-columns:1fr 320px;gap:12px;align-items:start}
+.teleprompter-wrap{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;min-height:260px}
+.teleprompter-label{font-size:10px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.current-line{font-size:18px;font-weight:500;line-height:1.5;color:var(--color-text-primary);min-height:60px;margin-bottom:16px;border-left:2px solid var(--color-text-primary);padding-left:12px}
+.next-lines{margin-top:4px}
+.next-line{font-size:13px;color:var(--color-text-tertiary);line-height:1.6;padding:4px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.next-line:last-child{border-bottom:none}
+.coach-panel{display:flex;flex-direction:column;gap:10px}
+.coach-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem}
+.coach-label{font-size:10px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.tip-box{background:var(--color-background-secondary);border-left:2px solid var(--color-text-primary);padding:.75rem 1rem;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;font-size:13px;line-height:1.6;color:var(--color-text-primary);min-height:48px;transition:all .3s}
+.phrase-box{font-size:13px;line-height:1.7;color:var(--color-text-secondary);font-style:italic;min-height:40px}
+.mic-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--color-text-secondary);margin-top:8px}
+.mic-dot{width:8px;height:8px;border-radius:50%;background:var(--color-text-tertiary);transition:background .3s}
+.mic-dot.active{background:#639922}
+.mic-dot.listening{background:#E24B4A;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.transcript-box{font-size:12px;color:var(--color-text-secondary);min-height:36px;line-height:1.6;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 10px;background:var(--color-background-secondary);max-height:80px;overflow-y:auto}
+.waveform{display:flex;align-items:center;gap:2px;height:24px;margin:8px 0}
+.wave-bar{width:3px;border-radius:99px;background:var(--color-text-tertiary);transition:height .1s}
+.progress-section{margin-top:10px}
+.prog-track{height:3px;background:var(--color-background-secondary);border-radius:99px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;background:var(--color-text-primary);border-radius:99px;transition:width .5s}
+.act-indicator{display:flex;gap:6px;margin-top:8px}
+.act-dot{flex:1;height:4px;border-radius:99px;background:var(--color-border-tertiary);transition:background .3s}
+.act-dot.done{background:var(--color-text-secondary)}
+.act-dot.active{background:var(--color-text-primary)}
+.controls-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.timer{font-size:20px;font-weight:500;font-family:var(--font-mono);color:var(--color-text-primary)}
+.stat-row{display:flex;gap:8px;margin-top:8px}
+.stat-chip{flex:1;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:6px 8px;text-align:center}
+.stat-val{font-size:15px;font-weight:500}
+.stat-lbl{font-size:10px;color:var(--color-text-tertiary);margin-top:1px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sum-block{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem}
+.sum-title{font-size:10px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.sum-body{font-size:13px;line-height:1.6}
+.sum-block.full{grid-column:1/-1}
+@media(max-width:600px){.live-layout{grid-template-columns:1fr}}
+</style>
+
+<div class="app">
+
+<div class="setup-page" id="setup-page">
+  <div class="card">
+    <div class="lbl">persona creatora</div>
+    <textarea id="persona-input" rows="3" placeholder="Wklej swoją personę lub opisz styl: np. 'Edukator technologiczny, energiczny, używa humoru, audience 18-30 lat, TikTok'"></textarea>
+    <div id="persona-tags" class="persona-mini" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">temat live'a</div>
+    <div id="preset-topics" style="margin-bottom:10px">
+      <span class="topic-chip" onclick="selTopic(this,'Moje 3 błędy jako content creator')">Moje 3 błędy jako content creator</span>
+      <span class="topic-chip" onclick="selTopic(this,'Jak zdobyłem pierwszych 1000 followersów')">Jak zdobyłem pierwszych 1000 followersów</span>
+      <span class="topic-chip" onclick="selTopic(this,'Prawda o zarabianiu na social media')">Prawda o zarabianiu na social media</span>
+      <span class="topic-chip" onclick="selTopic(this,'Q&A z widzami na żywo')">Q&A z widzami na żywo</span>
+      <span class="topic-chip" onclick="selTopic(this,'Mój morning routine creatora')">Mój morning routine creatora</span>
+    </div>
+    <input type="text" id="custom-topic-input" placeholder="lub wpisz własny temat..."/>
+  </div>
+
+  <div class="card">
+    <div class="lbl">długość live'a</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="topic-chip sel" id="dur-15" onclick="selDur(this,15)">15 min</span>
+      <span class="topic-chip" id="dur-30" onclick="selDur(this,30)">30 min</span>
+      <span class="topic-chip" id="dur-60" onclick="selDur(this,60)">60 min</span>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="start-btn" onclick="startLive()" style="width:100%">Generuj scenariusz i zacznij live ↗</button>
+  <div style="height:4px;background:var(--color-background-secondary);border-radius:99px;margin-top:10px;overflow:hidden"><div id="setup-prog" style="height:100%;width:0%;background:var(--color-text-primary);border-radius:99px;transition:width .4s"></div></div>
+  <div id="setup-status" style="font-size:12px;color:var(--color-text-secondary);margin-top:6px"></div>
+</div>
+
+<div class="live-page" id="live-page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <div>
+      <div style="font-size:12px;color:var(--color-text-secondary)" id="live-topic-label">Temat: —</div>
+      <div class="timer" id="live-timer">00:00</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn" id="mic-btn" onclick="toggleMic()">Mikrofon wył.</button>
+      <button class="btn btn-danger" onclick="endLive()">Zakończ live</button>
+    </div>
+  </div>
+
+  <div class="live-layout">
+    <div>
+      <div class="teleprompter-wrap">
+        <div class="teleprompter-label">Teleprompter — co teraz mówisz</div>
+        <div class="current-line" id="current-line">Przygotowuję scenariusz...</div>
+        <div class="next-lines" id="next-lines"></div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div class="lbl">co powiedziałeś (transkrypt)</div>
+        <div class="waveform" id="waveform">
+          <div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div><div class="wave-bar" style="height:4px"></div>
+        </div>
+        <div class="transcript-box" id="transcript-box">Naciśnij "Mikrofon wył." żeby zacząć nasłuchiwanie...</div>
+        <div class="mic-status"><div class="mic-dot" id="mic-dot"></div><span id="mic-label">Mikrofon wyłączony</span></div>
+
+        <div class="controls-row" style="margin-top:12px">
+          <button class="btn" onclick="prevAct()" style="font-size:12px">Poprzedni akt</button>
+          <button class="btn btn-primary" onclick="nextAct()" style="font-size:12px">Następny akt →</button>
+          <button class="btn" onclick="getNewTip()" style="font-size:12px">Nowa podpowiedź ↗</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="coach-panel">
+      <div class="coach-card">
+        <div class="coach-label">postęp live'a</div>
+        <div class="progress-section">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-tertiary)"><span id="act-name">Akt 1</span><span id="act-progress">1/4</span></div>
+          <div class="prog-track"><div class="prog-fill" id="act-prog-fill" style="width:0%"></div></div>
+          <div class="act-indicator" id="act-dots"></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-chip"><div class="stat-val" id="stat-words">0</div><div class="stat-lbl">słów</div></div>
+          <div class="stat-chip"><div class="stat-val" id="stat-sentences">0</div><div class="stat-lbl">zdań</div></div>
+          <div class="stat-chip"><div class="stat-val" id="stat-act">1</div><div class="stat-lbl">akt</div></div>
+        </div>
+      </div>
+
+      <div class="coach-card">
+        <div class="coach-label">podpowiedź AI (na żywo)</div>
+        <div class="tip-box" id="ai-tip">Zaraz zacznę Cię wspierać...</div>
+      </div>
+
+      <div class="coach-card">
+        <div class="coach-label">powiedzonko persony</div>
+        <div class="phrase-box" id="persona-phrase">—</div>
+      </div>
+
+      <div class="coach-card">
+        <div class="coach-label">następny temat do omówienia</div>
+        <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6" id="next-topic-hint">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="summary-page" style="display:none">
+  <div class="card">
+    <div class="lbl">podsumowanie live'a</div>
+    <div class="summary-grid" id="summary-grid"></div>
+  </div>
+  <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="resetAll()">Nowy live →</button>
+</div>
+
+</div>
+
+<script>
+let script = null;
+let currentActIdx = 0;
+let recognition = null;
+let micOn = false;
+let timerInterval = null;
+let timerSeconds = 0;
+let wordCount = 0;
+let sentenceCount = 0;
+let fullTranscript = '';
+let selectedTopic = '';
+let selectedDuration = 15;
+let waveInterval = null;
+let personaText = '';
+let lastTranscriptForTip = '';
+let tipCooldown = false;
+
+function selTopic(el, t) {
+  selectedTopic = t;
+  document.querySelectorAll('#preset-topics .topic-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('custom-topic-input').value = '';
+}
+
+function selDur(el, d) {
+  selectedDuration = d;
+  document.querySelectorAll('[id^=dur-]').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+async function startLive() {
+  const customTopic = document.getElementById('custom-topic-input').value.trim();
+  const topic = customTopic || selectedTopic;
+  if (!topic) { alert('Wybierz lub wpisz temat live\'a.'); return; }
+  personaText = document.getElementById('persona-input').value.trim() || 'Energiczny content creator, autentyczny styl, audience 18-35 lat';
+
+  const btn = document.getElementById('start-btn');
+  btn.disabled = true;
+  const prog = document.getElementById('setup-prog');
+  const status = document.getElementById('setup-status');
+  const msgs = ['Generuję strukturę live\'a...','Piszę teleprompter...','Przygotowuję podpowiedzi AI...','Finalizuję...'];
+  let w = 0, si = 0;
+  const iv = setInterval(() => {
+    w = Math.min(w + 7, 88); prog.style.width = w + '%';
+    const idx = Math.min(Math.floor(w / 22), msgs.length - 1);
+    status.textContent = msgs[idx];
+  }, 350);
+
+  const prompt = `Jesteś reżyserem live'a dla content creatora. Wygeneruj plan live'a jako TYLKO czysty JSON bez backtick-ów:
+{
+  "topic": "${topic}",
+  "acts": [
+    {"title":"Hook i przywitanie","duration_pct":15,"lines":["pierwsze zdanie do powiedzenia","drugie zdanie","trzecie zdanie","czwarte zdanie"],"tip":"podpowiedź coachingowa dla creatora","next_hint":"co omówić dalej"},
+    {"title":"Rozgrzewka — nawiąż kontakt","duration_pct":20,"lines":["zdanie 1","zdanie 2","zdanie 3","zdanie 4"],"tip":"podpowiedź","next_hint":"co dalej"},
+    {"title":"Główny content","duration_pct":40,"lines":["zdanie 1","zdanie 2","zdanie 3","zdanie 4","zdanie 5"],"tip":"podpowiedź","next_hint":"co dalej"},
+    {"title":"Q&A i interakcja","duration_pct":15,"lines":["zdanie 1","zdanie 2","zdanie 3"],"tip":"podpowiedź","next_hint":"co dalej"},
+    {"title":"Zakończenie i CTA","duration_pct":10,"lines":["zdanie 1","zdanie 2","zdanie 3"],"tip":"podpowiedź","next_hint":""}
+  ],
+  "persona_phrases": ["charakterystyczna fraza creatora 1","fraza 2","fraza 3","fraza 4","fraza 5","fraza 6"],
+  "opening_tip": "pierwsza podpowiedź coachingowa na start"
+}
+Persona creatora: ${personaText}
+Długość live'a: ${selectedDuration} minut
+Pisz po polsku, naturalnym językiem mówionym.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1200,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const raw = data.content.map(b => b.text||'').join('');
+    script = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    clearInterval(iv); prog.style.width='100%';
+    initLive(topic);
+  } catch(e) {
+    clearInterval(iv); status.textContent = 'Błąd — spróbuj ponownie.'; btn.disabled = false;
+  }
+}
+
+function initLive(topic) {
+  document.getElementById('setup-page').style.display = 'none';
+  document.getElementById('live-page').style.display = 'block';
+  document.getElementById('live-topic-label').textContent = 'Temat: ' + topic;
+  currentActIdx = 0;
+  renderAct();
+  renderActDots();
+  document.getElementById('ai-tip').textContent = script.opening_tip || 'Oddech, uśmiech — zaczynamy!';
+  rotatePhrase();
+  startTimer();
+}
+
+function renderAct() {
+  if (!script) return;
+  const act = script.acts[currentActIdx];
+  if (!act) return;
+  document.getElementById('current-line').textContent = act.lines[0] || '—';
+  const nextWrap = document.getElementById('next-lines');
+  nextWrap.innerHTML = '';
+  act.lines.slice(1,4).forEach(l => {
+    const d = document.createElement('div');
+    d.className = 'next-line';
+    d.textContent = l;
+    nextWrap.appendChild(d);
+  });
+  document.getElementById('act-name').textContent = act.title;
+  document.getElementById('act-progress').textContent = (currentActIdx+1) + '/' + script.acts.length;
+  document.getElementById('stat-act').textContent = currentActIdx+1;
+  document.getElementById('act-prog-fill').style.width = Math.round(((currentActIdx+1)/script.acts.length)*100) + '%';
+  document.getElementById('ai-tip').textContent = act.tip || '—';
+  document.getElementById('next-topic-hint').textContent = act.next_hint || '—';
+  renderActDots();
+}
+
+function renderActDots() {
+  const wrap = document.getElementById('act-dots');
+  wrap.innerHTML = '';
+  if (!script) return;
+  script.acts.forEach((a,i) => {
+    const d = document.createElement('div');
+    d.className = 'act-dot' + (i < currentActIdx ? ' done' : i === currentActIdx ? ' active' : '');
+    d.title = a.title;
+    wrap.appendChild(d);
+  });
+}
+
+function nextAct() {
+  if (!script) return;
+  if (currentActIdx < script.acts.length - 1) { currentActIdx++; renderAct(); }
+}
+function prevAct() {
+  if (currentActIdx > 0) { currentActIdx--; renderAct(); }
+}
+
+let phraseIdx = 0;
+function rotatePhrase() {
+  if (!script || !script.persona_phrases) return;
+  document.getElementById('persona-phrase').textContent = '"' + script.persona_phrases[phraseIdx % script.persona_phrases.length] + '"';
+  phraseIdx++;
+  setTimeout(rotatePhrase, 12000);
+}
+
+function startTimer() {
+  timerSeconds = 0;
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    const m = Math.floor(timerSeconds/60).toString().padStart(2,'0');
+    const s = (timerSeconds%60).toString().padStart(2,'0');
+    document.getElementById('live-timer').textContent = m+':'+s;
+  }, 1000);
+}
+
+function toggleMic() {
+  if (!micOn) { startMic(); } else { stopMic(); }
+}
+
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('transcript-box').textContent = 'Twoja przeglądarka nie obsługuje Web Speech API. Spróbuj Chrome.';
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'pl-PL';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onresult = (e) => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) { final += t; } else { interim += t; }
+    }
+    if (final) {
+      fullTranscript += ' ' + final;
+      wordCount += final.trim().split(/\s+/).length;
+      sentenceCount += (final.match(/[.!?]/g)||[]).length + (final.length > 20 ? 1 : 0);
+      document.getElementById('stat-words').textContent = wordCount;
+      document.getElementById('stat-sentences').textContent = sentenceCount;
+      if (!tipCooldown && fullTranscript.length - lastTranscriptForTip.length > 80) {
+        lastTranscriptForTip = fullTranscript;
+        getContextualTip(final);
+      }
+    }
+    document.getElementById('transcript-box').textContent = (fullTranscript.slice(-200) + ' ' + interim).trim() || '—';
+  };
+
+  recognition.onerror = () => { stopMic(); };
+  recognition.onend = () => { if (micOn) recognition.start(); };
+  recognition.start();
+  micOn = true;
+  document.getElementById('mic-btn').textContent = 'Mikrofon wł.';
+  document.getElementById('mic-dot').className = 'mic-dot listening';
+  document.getElementById('mic-label').textContent = 'Nasłuchuję...';
+  startWave();
+}
+
+function stopMic() {
+  if (recognition) { recognition.stop(); recognition = null; }
+  micOn = false;
+  document.getElementById('mic-btn').textContent = 'Mikrofon wył.';
+  document.getElementById('mic-dot').className = 'mic-dot';
+  document.getElementById('mic-label').textContent = 'Mikrofon wyłączony';
+  stopWave();
+}
+
+function startWave() {
+  const bars = document.querySelectorAll('.wave-bar');
+  waveInterval = setInterval(() => {
+    bars.forEach(b => { b.style.height = (micOn ? (Math.random()*18+4) : 4) + 'px'; });
+  }, 120);
+}
+function stopWave() {
+  clearInterval(waveInterval);
+  document.querySelectorAll('.wave-bar').forEach(b => b.style.height = '4px');
+}
+
+async function getContextualTip(recentText) {
+  tipCooldown = true;
+  setTimeout(() => { tipCooldown = false; }, 15000);
+  const act = script?.acts[currentActIdx];
+  const prompt = `Jesteś live coachem content creatora. Creator właśnie powiedział: "${recentText.slice(0,300)}"
+Persona creatora: ${personaText}
+Obecny akt live'a: ${act?.title || ''}
+Napisz JEDNĄ krótką podpowiedź (1-2 zdania, max 30 słów) co teraz zrobić lub powiedzieć. Bez wstępów, prosto do rzeczy. Po polsku.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:80,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const tip = data.content.map(b=>b.text||'').join('').trim();
+    if (tip) document.getElementById('ai-tip').textContent = tip;
+  } catch(e) {}
+}
+
+async function getNewTip() {
+  const act = script?.acts[currentActIdx];
+  const prompt = `Jesteś live coachem. Creator prowadzi live na temat: "${script?.topic}". Obecny akt: "${act?.title}". Pełny transkrypt do tej pory: "${fullTranscript.slice(-400)}". Persona: ${personaText}. Napisz 1 konkretną podpowiedź (max 30 słów) co teraz powiedzieć lub zrobić żeby live był lepszy. Po polsku, bez wstępów.`;
+  document.getElementById('ai-tip').textContent = 'Genereruję podpowiedź...';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:80,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const tip = data.content.map(b=>b.text||'').join('').trim();
+    document.getElementById('ai-tip').textContent = tip || '—';
+  } catch(e) { document.getElementById('ai-tip').textContent = 'Błąd — spróbuj ponownie.'; }
+}
+
+async function endLive() {
+  stopMic();
+  clearInterval(timerInterval);
+  const mins = Math.floor(timerSeconds/60);
+  const secs = timerSeconds % 60;
+
+  document.getElementById('live-page').style.display = 'none';
+  document.getElementById('summary-page').style.display = 'block';
+
+  const prompt = `Creator skończył live. Dane:
+Temat: ${script?.topic}
+Czas: ${mins}m ${secs}s
+Słów powiedziano: ${wordCount}
+Transkrypt: ${fullTranscript.slice(0,600) || '(brak transkryptu)'}
+Persona: ${personaText}
+
+Napisz podsumowanie jako TYLKO czysty JSON:
+{
+  "ocena": "ogólna ocena live'a (1-2 zdania)",
+  "mocne": ["mocna strona 1","mocna strona 2","mocna strona 3"],
+  "do_poprawy": ["do poprawy 1","do poprawy 2"],
+  "nastepnym_razem": "1 konkretna rada na następny live",
+  "temat_nastepny": "propozycja tematu na następny live"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:400,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const raw = data.content.map(b=>b.text||'').join('');
+    const sum = JSON.parse(raw.replace(/```json|```/g,'').trim());
+
+    document.getElementById('summary-grid').innerHTML = `
+      <div class="sum-block full"><div class="sum-title">Ocena live'a</div><div class="sum-body">${sum.ocena}</div></div>
+      <div class="sum-block"><div class="sum-title">Czas</div><div class="sum-body" style="font-size:20px;font-weight:500">${mins}m ${secs}s</div></div>
+      <div class="sum-block"><div class="sum-title">Słów powiedziano</div><div class="sum-body" style="font-size:20px;font-weight:500">${wordCount}</div></div>
+      <div class="sum-block"><div class="sum-title">Co poszło dobrze</div><div class="sum-body">${(sum.mocne||[]).map(m=>'✓ '+m).join('<br>')}</div></div>
+      <div class="sum-block"><div class="sum-title">Do poprawy</div><div class="sum-body" style="color:var(--color-text-danger)">${(sum.do_poprawy||[]).map(m=>'✕ '+m).join('<br>')}</div></div>
+      <div class="sum-block full"><div class="sum-title">Na następny live</div><div class="sum-body">${sum.nastepnym_razem}</div></div>
+      <div class="sum-block full"><div class="sum-title">Propozycja kolejnego tematu</div><div class="sum-body" style="font-weight:500">${sum.temat_nastepny}</div></div>
+    `;
+  } catch(e) {
+    document.getElementById('summary-grid').innerHTML = '<div class="sum-block full"><div class="sum-title">Czas live\'a</div><div class="sum-body">' + mins + 'm ' + secs + 's | ' + wordCount + ' słów</div></div>';
+  }
+}
+
+function resetAll() {
+  script = null; currentActIdx = 0; wordCount = 0; sentenceCount = 0;
+  fullTranscript = ''; timerSeconds = 0; lastTranscriptForTip = '';
+  document.getElementById('summary-page').style.display = 'none';
+  document.getElementById('setup-page').style.display = 'block';
+  document.getElementById('start-btn').disabled = false;
+  document.getElementById('setup-prog').style.width = '0%';
+  document.getElementById('setup-status').textContent = '';
+}
+</script>

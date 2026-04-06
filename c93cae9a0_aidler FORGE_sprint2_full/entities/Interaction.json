@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "properties": {
+    "lead_id": {
+      "type": "string"
+    },
+    "lead_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "call",
+        "email",
+        "whatsapp",
+        "meeting",
+        "note"
+      ]
+    },
+    "date": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "positiv",
+        "neutral",
+        "negativ",
+        "kein Kontakt"
+      ]
+    },
+    "next_action": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Interaction"
+}

@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamMind</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #080810;
+  --surface: #0d0d1a;
+  --surface2: #12121f;
+  --border: #1a1a2e;
+  --border2: #22223a;
+  --green: #00e676;
+  --green-dim: rgba(0,230,118,0.12);
+  --red: #ff1744;
+  --red-dim: rgba(255,23,68,0.12);
+  --amber: #ffab00;
+  --blue: #448aff;
+  --text: #dde0f0;
+  --muted: #4a4a6a;
+  --muted2: #2e2e4a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* SCANLINE OVERLAY */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* SETUP SCREEN */
+#setup {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.setup-wrap {
+  width: 100%;
+  max-width: 480px;
+}
+
+.setup-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--green-dim);
+  border: 1px solid rgba(0,230,118,0.25);
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--green);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+.setup-badge-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.setup-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 52px;
+  letter-spacing: 3px;
+  line-height: 1;
+  margin-bottom: 6px;
+  color: #fff;
+}
+
+.setup-title span { color: var(--green); }
+
+.setup-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 36px;
+  line-height: 1.6;
+}
+
+.field {
+  margin-bottom: 14px;
+}
+
+.field label {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+
+.field input, .field textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field input:focus, .field textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(0,230,118,0.08);
+}
+
+.field input::placeholder, .field textarea::placeholder {
+  color: var(--muted2);
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 90px;
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.help-text {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.help-text a { color: var(--blue); text-decoration: none; }
+
+.btn-launch {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px;
+  background: var(--green);
+  color: #000;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+
+.btn-launch:hover { opacity: 0.88; }
+.btn-launch:active { transform: scale(0.99); }
+
+/* MAIN APP */
+#app {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* TOP BAR */
+.topbar {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: #fff;
+}
+
+.app-name span { color: var(--green); }
+
+.session-timer {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface2);
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.session-timer.active { color: var(--amber); border-color: rgba(255,171,0,0.3); }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--muted);
+}
+
+.status-chip.live {
+  color: var(--red);
+  background: var(--red-dim);
+  border-color: rgba(255,23,68,0.3);
+}
+
+.status-chip-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-chip.live .status-chip-dot {
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+.btn-settings {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.btn-settings:hover { color: var(--text); border-color: var(--border2); }
+
+/* MAIN LAYOUT */
+.main-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  overflow: hidden;
+}
+
+/* TRANSCRIPT PANEL */
+.transcript-panel {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.panel-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.word-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* TRANSCRIPT SCROLL */
+.transcript-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.transcript-scroll::-webkit-scrollbar { width: 3px; }
+.transcript-scroll::-webkit-scrollbar-track { background: transparent; }
+.transcript-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.transcript-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.transcript-empty-icon {
+  font-size: 36px;
+  opacity: 0.3;
+}
+
+.transcript-empty p {
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.t-entry {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(26,26,46,0.5);
+  animation: fadeSlide 0.25s ease;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.t-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  padding-top: 3px;
+  text-align: right;
+}
+
+.t-text {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+/* LIVE PARTIAL */
+.t-entry.partial .t-text {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.t-entry.partial .t-time {
+  color: var(--green);
+}
+
+/* CONTROLS */
+.controls-bar {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.btn-record {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Barlow', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--green);
+  color: #000;
+  white-space: nowrap;
+}
+
+.btn-record.recording {
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid rgba(255,23,68,0.35);
+}
+
+.btn-record svg {
+  width: 12px; height: 12px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+/* VOLUME VISUALIZER */
+.vol-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 4px;
+}
+
+.vol-bar {
+  flex: 1;
+  background: var(--border2);
+  border-radius: 1px;
+  height: 4px;
+  transition: height 0.08s ease, background 0.08s;
+  max-height: 100%;
+}
+
+.vol-bar.active {
+  background: var(--green);
+}
+
+.chunk-info {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* RIGHT PANEL - INFO */
+.info-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.info-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.info-section-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+/* PERSONA DISPLAY */
+.persona-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: #fff;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.persona-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  font-style: italic;
+}
+
+/* STATS GRID */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stat-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.stat-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+
+.stat-val.green { color: var(--green); }
+.stat-val.amber { color: var(--amber); }
+
+.stat-lbl {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ACTIVITY LOG */
+.activity-log {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 16px;
+}
+
+.activity-log::-webkit-scrollbar { width: 2px; }
+.activity-log::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(26,26,46,0.4);
+  animation: fadeSlide 0.2s ease;
+}
+
+.log-icon {
+  font-size: 12px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.log-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.log-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.log-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted2);
+  margin-left: auto;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+/* COACHING PANEL */
+.coaching-panel {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.coaching-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.coaching-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-track {
+  width: 32px; height: 18px;
+  background: var(--border2);
+  border-radius: 9px;
+  position: relative;
+  transition: background 0.2s;
+}
+
+.toggle-track.on { background: var(--green); }
+
+.toggle-thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.2s;
+}
+
+.toggle-track.on .toggle-thumb { left: 17px; }
+
+.toggle-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* BIG COACHING CARD */
+.coaching-card {
+  margin: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 14px;
+  min-height: 110px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color 0.3s;
+}
+
+.coaching-card.urgent {
+  border-color: var(--red);
+  box-shadow: 0 0 20px rgba(255,23,68,0.08);
+}
+
+.coaching-card.positive {
+  border-color: var(--green);
+  box-shadow: 0 0 20px rgba(0,230,118,0.08);
+}
+
+.coaching-card.warn {
+  border-color: var(--amber);
+  box-shadow: 0 0 20px rgba(255,171,0,0.08);
+}
+
+.coaching-card-type {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coaching-card-type.urgent { color: var(--red); }
+.coaching-card-type.positive { color: var(--green); }
+.coaching-card-type.warn { color: var(--amber); }
+.coaching-card-type.info { color: var(--blue); }
+
+.coaching-card-text {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.coaching-card-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.coaching-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 10px;
+}
+
+/* COACHING THINKING */
+.coaching-thinking {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 0 12px 8px;
+  background: rgba(68,138,255,0.06);
+  border: 1px solid rgba(68,138,255,0.15);
+  border-radius: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--blue);
+  letter-spacing: 1px;
+}
+
+.coaching-thinking.active { display: flex; }
+
+.thinking-dots span {
+  display: inline-block;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--blue);
+  margin: 0 1px;
+  animation: dotBounce 1.2s infinite ease-in-out;
+}
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* SUGGESTION TAGS */
+.suggestion-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+
+.s-tag {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.s-tag-joke { background: rgba(0,230,118,0.1); color: var(--green); border-color: rgba(0,230,118,0.2); }
+.s-tag-joke:hover { background: rgba(0,230,118,0.2); }
+.s-tag-energy { background: rgba(255,23,68,0.1); color: var(--red); border-color: rgba(255,23,68,0.2); }
+.s-tag-energy:hover { background: rgba(255,23,68,0.2); }
+.s-tag-engage { background: rgba(68,138,255,0.1); color: var(--blue); border-color: rgba(68,138,255,0.2); }
+.s-tag-engage:hover { background: rgba(68,138,255,0.2); }
+.s-tag-slow { background: rgba(255,171,0,0.1); color: var(--amber); border-color: rgba(255,171,0,0.2); }
+.s-tag-slow:hover { background: rgba(255,171,0,0.2); }
+
+/* COACHING HISTORY */
+.coaching-history {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coaching-history::-webkit-scrollbar { width: 2px; }
+.coaching-history::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.ch-entry {
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  animation: fadeSlide 0.25s ease;
+}
+
+.ch-entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.ch-type {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.ch-type.urgent { color: var(--red); }
+.ch-type.positive { color: var(--green); }
+.ch-type.warn { color: var(--amber); }
+.ch-type.info { color: var(--blue); }
+
+.ch-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted2);
+}
+
+.ch-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* COACHING DIVIDER */
+.coaching-divider {
+  padding: 8px 12px 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted2);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* MANUAL TRIGGER */
+.btn-ask-ai {
+  margin: 0 12px 12px;
+  padding: 9px;
+  background: rgba(68,138,255,0.08);
+  border: 1px solid rgba(68,138,255,0.2);
+  border-radius: 6px;
+  color: var(--blue);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.btn-ask-ai:hover { background: rgba(68,138,255,0.15); }
+.btn-ask-ai:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* update main layout to 4 columns */
+.main-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 220px 300px 300px;
+  overflow: hidden;
+}
+
+.chunk-progress-wrap {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.chunk-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.chunk-bar-track {
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.chunk-bar-fill {
+  height: 100%;
+  background: var(--amber);
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.5s linear;
+}
+
+/* ERROR TOAST */
+.error-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--red-dim);
+  border: 1px solid rgba(255,23,68,0.4);
+  color: var(--red);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: 'IBM Plex Mono', monospace;
+  z-index: 1000;
+  transition: transform 0.3s ease;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.error-toast.show { transform: translateX(-50%) translateY(0); }
+
+/* PROCESSING INDICATOR */
+.processing-indicator {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--amber);
+}
+
+.processing-indicator.active { display: flex; }
+
+.proc-dots span {
+  display: inline-block;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--amber);
+  margin: 0 1px;
+  animation: dotBounce 1.2s infinite ease-in-out;
+}
+
+.proc-dots span:nth-child(2) { animation-delay: 0.2s; }
+.proc-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotBounce {
+  0%,100% { opacity: 0.3; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* CLEAR BTN */
+.btn-clear {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.btn-clear:hover { color: var(--red); border-color: rgba(255,23,68,0.35); }
+
+/* EXPORT BTN */
+.btn-export {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.btn-export:hover { color: var(--blue); border-color: rgba(68,138,255,0.35); }
+/* ── PERSONA PANEL (MODULE 3) ─────────────────────────────────── */
+.persona-panel {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--surface);
+}
+
+.persona-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.p-tab {
+  flex: 1;
+  padding: 10px 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.p-tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+.p-tab-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.p-tab-content.active { display: flex; }
+
+.persona-summary { padding: 12px; flex-shrink: 0; }
+
+.persona-avatar {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; margin-bottom: 8px;
+}
+
+.persona-nm {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px; letter-spacing: 2px; color: #fff; line-height: 1; margin-bottom: 4px;
+}
+
+.persona-bio { font-size: 11px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
+
+.persona-trait-list { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.p-trait {
+  padding: 3px 7px; border-radius: 4px; font-size: 10px; font-weight: 600;
+  background: rgba(0,230,118,0.08); color: var(--green); border: 1px solid rgba(0,230,118,0.15);
+}
+.p-trait.learned {
+  background: rgba(68,138,255,0.08); color: var(--blue); border-color: rgba(68,138,255,0.15);
+}
+
+.moments-list { flex: 1; overflow-y: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.moments-list::-webkit-scrollbar { width: 2px; }
+.moments-list::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.moment-card {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+  padding: 8px 10px; cursor: pointer; transition: border-color 0.15s; animation: fadeSlide 0.25s ease;
+}
+.moment-card:hover { border-color: var(--green); }
+
+.moment-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+
+.moment-type { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+.moment-type.joke { color: var(--green); }
+.moment-type.hype { color: var(--red); }
+.moment-type.story { color: var(--blue); }
+.moment-type.insight { color: var(--amber); }
+
+.moment-time { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted2); }
+.moment-text { font-size: 12px; color: var(--text); line-height: 1.4; margin-bottom: 3px; }
+.moment-why { font-size: 10px; color: var(--muted); font-style: italic; line-height: 1.3; }
+
+.dna-grid { padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; }
+.dna-grid::-webkit-scrollbar { width: 2px; }
+
+.dna-item { display: flex; flex-direction: column; gap: 4px; }
+.dna-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.dna-label strong { color: var(--text); font-weight: 600; }
+.dna-bar-track { height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.dna-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+.dna-bar-fill.green { background: var(--green); }
+.dna-bar-fill.red { background: var(--red); }
+.dna-bar-fill.blue { background: var(--blue); }
+.dna-bar-fill.amber { background: var(--amber); }
+
+.sessions-list { flex: 1; overflow-y: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.session-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px; animation: fadeSlide 0.2s ease; }
+.session-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.session-date { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--green); }
+.session-dur { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+.session-stats { display: flex; gap: 10px; margin-bottom: 6px; }
+.session-stat { font-size: 11px; color: var(--muted); }
+.session-stat strong { color: var(--text); font-weight: 600; }
+.session-summary { font-size: 11px; color: var(--muted); line-height: 1.4; font-style: italic; }
+
+.btn-analyze-persona {
+  margin: 8px 10px; padding: 9px;
+  background: rgba(0,230,118,0.08); border: 1px solid rgba(0,230,118,0.2);
+  border-radius: 6px; color: var(--green);
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 1px;
+  cursor: pointer; transition: all 0.15s; text-transform: uppercase;
+  flex-shrink: 0; width: calc(100% - 20px);
+}
+.btn-analyze-persona:hover { background: rgba(0,230,118,0.15); }
+.btn-analyze-persona:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.persona-thinking {
+  display: none; align-items: center; gap: 8px; padding: 6px 10px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--green);
+  letter-spacing: 1px; flex-shrink: 0;
+}
+.persona-thinking.active { display: flex; }
+
+.p-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 24px 12px; color: var(--muted); font-size: 12px; text-align: center;
+}
+.p-empty-icon { font-size: 24px; opacity: 0.3; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup">
+  <div class="setup-wrap">
+    <div class="setup-badge">
+      <div class="setup-badge-dot"></div>
+      MODUŁ 2 — AI COACHING
+    </div>
+    <div class="setup-title">STREAM<span>MIND</span></div>
+    <div class="setup-sub">Twój osobisty AI coach na stream. Tylko Ty go widzisz.</div>
+
+    <div class="field">
+      <label>OpenAI API Key (Whisper)</label>
+      <input type="password" id="openai-key" placeholder="sk-..." autocomplete="off" />
+      <div class="help-text">Potrzebne do transkrypcji głosu. <a href="https://platform.openai.com/api-keys" target="_blank">Pobierz klucz →</a></div>
+    </div>
+
+    <div class="field">
+      <label>Anthropic API Key (AI Coaching)</label>
+      <input type="password" id="anthropic-key" placeholder="sk-ant-..." autocomplete="off" />
+      <div class="help-text">Potrzebne do real-time podpowiedzi AI. <a href="https://console.anthropic.com/settings/keys" target="_blank">Pobierz klucz →</a></div>
+    </div>
+
+    <div class="field">
+      <label>Twój nick / pseudonim</label>
+      <input type="text" id="streamer-name" placeholder="np. TheBurntPeanut" />
+    </div>
+
+    <div class="field">
+      <label>Opis swojej persony (opcjonalnie)</label>
+      <textarea id="streamer-persona" placeholder="np. Ironiczny humor, dużo gamingowych nawiązań, szybkie tempo mówienia, często robię żarty z czatu..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Język mówiony na streamie</label>
+      <input type="text" id="stream-lang" placeholder="pl" value="pl" />
+    </div>
+
+    <button class="btn-launch" onclick="launchApp()">URUCHOM SESJĘ →</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="app-name">STREAM<span>MIND</span></div>
+      <div class="session-timer" id="session-timer">00:00:00</div>
+    </div>
+    <div class="topbar-right">
+      <div class="processing-indicator" id="proc-indicator">
+        <div class="proc-dots"><span></span><span></span><span></span></div>
+        TRANSKRYBUJĘ
+      </div>
+      <div class="status-chip" id="status-chip">
+        <div class="status-chip-dot"></div>
+        GOTOWY
+      </div>
+      <button class="btn-settings" onclick="goBack()" title="Ustawienia">⚙</button>
+    </div>
+  </div>
+
+  <!-- MAIN LAYOUT -->
+  <div class="main-layout">
+
+    <!-- TRANSCRIPT PANEL -->
+    <div class="transcript-panel">
+      <div class="panel-header">
+        <div class="panel-label">Transkrypt na żywo</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="word-count" id="word-count">0 słów</div>
+          <button class="btn-export" onclick="exportTranscript()">EKSPORT</button>
+          <button class="btn-clear" onclick="clearTranscript()">WYCZYŚĆ</button>
+        </div>
+      </div>
+
+      <div class="transcript-scroll" id="transcript-scroll">
+        <div class="transcript-empty" id="transcript-empty">
+          <div class="transcript-empty-icon">🎙️</div>
+          <p>Naciśnij <strong>NAGRAJ</strong> i zacznij mówić.<br>Transkrypcja pojawi się tutaj w czasie rzeczywistym.</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button class="btn-record" id="btn-record" onclick="toggleRecording()">
+          <svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></svg>
+          NAGRAJ
+        </button>
+        <div class="vol-wrap" id="vol-wrap"></div>
+        <div class="chunk-info" id="chunk-info">— / —</div>
+      </div>
+    </div>
+
+    <!-- INFO PANEL -->
+    <div class="info-panel">
+
+      <div class="info-section">
+        <div class="info-section-title">Persona</div>
+        <div class="persona-name" id="persona-name">—</div>
+        <div class="persona-desc" id="persona-desc">Wypełnij opis persony w ustawieniach.</div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-title">Statystyki sesji</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val green" id="stat-words">0</div>
+            <div class="stat-lbl">słów</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-chunks">0</div>
+            <div class="stat-lbl">transkrypcji</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val amber" id="stat-wpm">—</div>
+            <div class="stat-lbl">słów/min</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-duration">0s</div>
+            <div class="stat-lbl">nagrane</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-section" style="flex:1; display:flex; flex-direction:column; overflow:hidden; border-bottom:none;">
+        <div class="info-section-title">Aktywność</div>
+        <div class="activity-log" id="activity-log">
+          <div class="log-entry">
+            <div class="log-icon">ℹ️</div>
+            <div class="log-text">Aplikacja gotowa. Kliknij <strong>NAGRAJ</strong> żeby zacząć.</div>
+            <div class="log-time" id="log-start-time">--:--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chunk-progress-wrap">
+        <div class="chunk-label">
+          <span>BUFOROWANIE AUDIO</span>
+          <span id="chunk-secs">0s / 8s</span>
+        </div>
+        <div class="chunk-bar-track">
+          <div class="chunk-bar-fill" id="chunk-bar"></div>
+        </div>
+      </div>
+
+    </div><!-- end info-panel -->
+
+    <!-- COACHING PANEL (Module 2) -->
+    <div class="coaching-panel" id="coaching-panel">
+
+      <div class="coaching-header">
+        <div class="panel-label">AI Coach</div>
+        <div class="coaching-toggle" onclick="toggleCoaching()">
+          <div class="toggle-track" id="coaching-track">
+            <div class="toggle-thumb"></div>
+          </div>
+          <div class="toggle-label" id="coaching-label">OFF</div>
+        </div>
+      </div>
+
+      <div class="coaching-card" id="coaching-card">
+        <div class="coaching-idle" id="coaching-idle">
+          <div style="font-size:28px;opacity:0.3">🤖</div>
+          <div>Włącz AI Coacha i zacznij nagrywać.<br>Podpowiedzi pojawią się automatycznie.</div>
+        </div>
+      </div>
+
+      <div class="coaching-thinking" id="coaching-thinking">
+        <div class="thinking-dots"><span></span><span></span><span></span></div>
+        ANALIZUJĘ TWÓJ STREAM...
+      </div>
+
+      <div class="suggestion-tags" id="suggestion-tags" style="display:none">
+        <div class="s-tag s-tag-joke" onclick="manualTrigger('joke')">😂 Żart</div>
+        <div class="s-tag s-tag-energy" onclick="manualTrigger('energy')">⚡ Energia</div>
+        <div class="s-tag s-tag-engage" onclick="manualTrigger('engage')">💬 Czat</div>
+        <div class="s-tag s-tag-slow" onclick="manualTrigger('slow')">🐢 Zwolnij</div>
+      </div>
+
+      <button class="btn-ask-ai" id="btn-ask-ai" onclick="triggerCoachingNow()" disabled>
+        ⚡ ANALIZUJ TERAZ
+      </button>
+
+      <div class="coaching-divider">Historia podpowiedzi</div>
+      <div class="coaching-history" id="coaching-history">
+        <div style="font-size:12px;color:var(--muted2);text-align:center;padding:20px 0">Brak historii</div>
+      </div>
+
+    </div><!-- end coaching-panel -->
+
+    <!-- PERSONA PANEL (Module 3) -->
+    <div class="persona-panel" id="persona-panel">
+
+      <div class="persona-tabs">
+        <div class="p-tab active" onclick="switchTab('summary')">Profil</div>
+        <div class="p-tab" onclick="switchTab('moments')">Momenty</div>
+        <div class="p-tab" onclick="switchTab('dna')">Styl</div>
+        <div class="p-tab" onclick="switchTab('sessions')">Sesje</div>
+      </div>
+
+      <!-- TAB: SUMMARY -->
+      <div class="p-tab-content active" id="tab-summary">
+        <div class="persona-summary">
+          <div class="persona-avatar" id="p-avatar">🎮</div>
+          <div class="persona-nm" id="p-name">—</div>
+          <div class="persona-bio" id="p-bio">Brak danych. Przeprowadź analizę sesji.</div>
+          <div class="persona-trait-list" id="p-traits"></div>
+        </div>
+        <button class="btn-analyze-persona" id="btn-analyze" onclick="analyzePersona()">
+          🧬 ANALIZUJ STYL
+        </button>
+        <div class="persona-thinking" id="persona-thinking">
+          <div class="thinking-dots"><span></span><span></span><span></span></div>
+          BUDUJĘ TWÓJ PROFIL...
+        </div>
+        <div style="flex:1; overflow-y:auto; padding:0 10px 10px;">
+          <div class="p-empty" id="p-summary-empty">
+            <div class="p-empty-icon">🧬</div>
+            <div>Kliknij <strong>ANALIZUJ STYL</strong> po sesji.<br>AI zbuduje Twój profil z transkryptu.</div>
+          </div>
+          <div id="p-insights" style="display:none; display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+      </div>
+
+      <!-- TAB: MOMENTS -->
+      <div class="p-tab-content" id="tab-moments">
+        <div class="p-empty" id="moments-empty">
+          <div class="p-empty-icon">⭐</div>
+          <div>Najlepsze momenty streamu<br>pojawią się tutaj automatycznie.</div>
+        </div>
+        <div class="moments-list" id="moments-list" style="display:none"></div>
+      </div>
+
+      <!-- TAB: DNA -->
+      <div class="p-tab-content" id="tab-dna">
+        <div class="p-empty" id="dna-empty">
+          <div class="p-empty-icon">📊</div>
+          <div>Styl mówienia i DNA treści<br>pojawi się po analizie.</div>
+        </div>
+        <div class="dna-grid" id="dna-grid" style="display:none">
+          <div class="dna-item">
+            <div class="dna-label"><span>Humor</span><strong id="dna-humor-val">—</strong></div>
+            <div class="dna-bar-track"><div class="dna-bar-fill green" id="dna-humor" style="width:0%"></div></div>
+          </div>
+          <div class="dna-item">
+            <div class="dna-label"><span>Energia</span><strong id="dna-energy-val">—</strong></div>
+            <div class="dna-bar-track"><div class="dna-bar-fill red" id="dna-energy" style="width:0%"></div></div>
+          </div>
+          <div class="dna-item">
+            <div class="dna-label"><span>Storytelling</span><strong id="dna-story-val">—</strong></div>
+            <div class="dna-bar-track"><div class="dna-bar-fill blue" id="dna-story" style="width:0%"></div></div>
+          </div>
+          <div class="dna-item">
+            <div class="dna-label"><span>Interakcja z czatem</span><strong id="dna-chat-val">—</strong></div>
+            <div class="dna-bar-track"><div class="dna-bar-fill amber" id="dna-chat" style="width:0%"></div></div>
+          </div>
+          <div class="dna-item">
+            <div class="dna-label"><span>Tempo mówienia</span><strong id="dna-pace-val">—</strong></div>
+            <div class="dna-bar-track"><div class="dna-bar-fill green" id="dna-pace" style="width:0%"></div></div>
+          </div>
+          <div class="dna-item">
+            <div class="dna-label"><span>Wulgarność</span><strong id="dna-raw-val">—</strong></div>
+            <div class="dna-bar-track"><div class="dna-bar-fill red" id="dna-raw" style="width:0%"></div></div>
+          </div>
+          <div id="dna-topics" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- TAB: SESSIONS -->
+      <div class="p-tab-content" id="tab-sessions">
+        <div class="p-empty" id="sessions-empty">
+          <div class="p-empty-icon">📅</div>
+          <div>Historia sesji pojawi się<br>po zakończeniu i analizie streamu.</div>
+        </div>
+        <div class="sessions-list" id="sessions-list" style="display:none"></div>
+      </div>
+
+    </div><!-- end persona-panel -->
+
+  </div><!-- end main-layout -->
+</div><!-- end app -->
+
+<!-- ERROR TOAST -->
+<div class="error-toast" id="error-toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let openaiKey = '';
+let anthropicKey = '';
+let streamerName = '';
+let streamerPersona = '';
+let streamLang = 'pl';
+
+// Coaching state
+let coachingEnabled = false;
+let coachingInterval = null;
+let coachingHistory = [];
+let lastCoachingText = '';
+let isCoachingThinking = false;
+
+let isRecording = false;
+let mediaRecorder = null;
+let audioChunks = [];
+let audioStream = null;
+let analyser = null;
+let animFrameId = null;
+
+let transcriptEntries = [];
+let wordCount = 0;
+let chunkCount = 0;
+let totalRecordedSecs = 0;
+let sessionStartTime = null;
+let sessionTimerInterval = null;
+
+let chunkDuration = 8000; // ms per chunk
+let chunkTimerInterval = null;
+let chunkElapsed = 0;
+
+const VOL_BARS = 20;
+
+// ─── SETUP ───────────────────────────────────────────────────────────────────
+function launchApp() {
+  openaiKey = document.getElementById('openai-key').value.trim();
+  anthropicKey = document.getElementById('anthropic-key').value.trim();
+  streamerName = document.getElementById('streamer-name').value.trim();
+  streamerPersona = document.getElementById('streamer-persona').value.trim();
+  streamLang = document.getElementById('stream-lang').value.trim() || 'pl';
+
+  if (!openaiKey || !openaiKey.startsWith('sk-')) {
+    showError('Podaj prawidłowy klucz OpenAI API (zaczyna się od sk-)');
+    return;
+  }
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  document.getElementById('persona-name').textContent = streamerName || 'Streamer';
+  document.getElementById('persona-desc').textContent = streamerPersona || 'Brak opisu persony — dodaj go w ustawieniach.';
+  document.getElementById('log-start-time').textContent = nowTime();
+
+  buildVolBars();
+  startSessionTimer();
+  loadPersona();
+}
+
+function goBack() {
+  if (isRecording) stopRecording();
+  document.getElementById('setup').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ─── SESSION TIMER ────────────────────────────────────────────────────────────
+function startSessionTimer() {
+  sessionStartTime = Date.now();
+  sessionTimerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
+    const h = String(Math.floor(elapsed / 3600)).padStart(2, '0');
+    const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+    const s = String(elapsed % 60).padStart(2, '0');
+    document.getElementById('session-timer').textContent = `${h}:${m}:${s}`;
+    document.getElementById('session-timer').classList.toggle('active', isRecording);
+  }, 1000);
+}
+
+// ─── VOL BARS ─────────────────────────────────────────────────────────────────
+function buildVolBars() {
+  const wrap = document.getElementById('vol-wrap');
+  wrap.innerHTML = '';
+  for (let i = 0; i < VOL_BARS; i++) {
+    const b = document.createElement('div');
+    b.className = 'vol-bar';
+    b.id = `vb-${i}`;
+    wrap.appendChild(b);
+  }
+}
+
+function updateVolume(level) {
+  // level 0-1
+  const active = Math.round(level * VOL_BARS);
+  for (let i = 0; i < VOL_BARS; i++) {
+    const el = document.getElementById(`vb-${i}`);
+    if (!el) continue;
+    if (i < active) {
+      el.classList.add('active');
+      const h = 4 + Math.random() * 20;
+      el.style.height = h + 'px';
+    } else {
+      el.classList.remove('active');
+      el.style.height = '4px';
+    }
+  }
+}
+
+function resetVolume() {
+  for (let i = 0; i < VOL_BARS; i++) {
+    const el = document.getElementById(`vb-${i}`);
+    if (el) { el.classList.remove('active'); el.style.height = '4px'; }
+  }
+}
+
+// ─── RECORDING ────────────────────────────────────────────────────────────────
+async function toggleRecording() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    await startRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch (e) {
+    showError('Brak dostępu do mikrofonu: ' + e.message);
+    return;
+  }
+
+  // Analyser for volume
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const source = audioCtx.createMediaStreamSource(audioStream);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  source.connect(analyser);
+
+  const dataArr = new Uint8Array(analyser.frequencyBinCount);
+  function drawVol() {
+    animFrameId = requestAnimationFrame(drawVol);
+    analyser.getByteFrequencyData(dataArr);
+    const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
+    updateVolume(avg / 128);
+  }
+  drawVol();
+
+  mediaRecorder = new MediaRecorder(audioStream, { mimeType: getSupportedMime() });
+  audioChunks = [];
+
+  mediaRecorder.ondataavailable = e => {
+    if (e.data.size > 0) audioChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = async () => {
+    if (audioChunks.length === 0) return;
+    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+    audioChunks = [];
+    await transcribeChunk(blob);
+  };
+
+  // Start in chunks
+  startChunkCycle();
+
+  isRecording = true;
+  updateRecordBtn();
+  setStatus('live', 'NAGRYWA');
+  addLog('🎙️', 'Rozpoczęto nagrywanie');
+}
+
+function stopRecording() {
+  isRecording = false;
+  clearInterval(chunkTimerInterval);
+  chunkElapsed = 0;
+  updateChunkBar();
+
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+  if (audioStream) {
+    audioStream.getTracks().forEach(t => t.stop());
+    audioStream = null;
+  }
+  if (animFrameId) {
+    cancelAnimationFrame(animFrameId);
+    animFrameId = null;
+  }
+  resetVolume();
+  updateRecordBtn();
+  setStatus('idle', 'GOTOWY');
+  addLog('⏹️', 'Zatrzymano nagrywanie');
+}
+
+function startChunkCycle() {
+  chunkElapsed = 0;
+  updateChunkBar();
+
+  mediaRecorder.start();
+
+  chunkTimerInterval = setInterval(() => {
+    chunkElapsed += 500;
+    updateChunkBar();
+
+    if (chunkElapsed >= chunkDuration) {
+      // Stop current chunk → triggers onstop → transcribe
+      mediaRecorder.stop();
+      chunkElapsed = 0;
+      totalRecordedSecs += chunkDuration / 1000;
+      updateStats();
+      // Start new chunk after brief delay
+      if (isRecording) {
+        setTimeout(() => {
+          if (isRecording) {
+            audioChunks = [];
+            mediaRecorder.start();
+          }
+        }, 100);
+      }
+    }
+  }, 500);
+}
+
+function updateChunkBar() {
+  const pct = Math.min((chunkElapsed / chunkDuration) * 100, 100);
+  document.getElementById('chunk-bar').style.width = pct + '%';
+  const elapsed = (chunkElapsed / 1000).toFixed(1);
+  const total = (chunkDuration / 1000).toFixed(0);
+  document.getElementById('chunk-secs').textContent = `${elapsed}s / ${total}s`;
+  document.getElementById('chunk-info').textContent = isRecording
+    ? `chunk ${chunkCount + 1}`
+    : '— / —';
+}
+
+// ─── WHISPER TRANSCRIPTION ────────────────────────────────────────────────────
+async function transcribeChunk(blob) {
+  if (blob.size < 1000) return; // too small, skip
+
+  setProcessing(true);
+  addLog('🔄', `Transkrybuję chunk #${chunkCount + 1}...`);
+
+  const formData = new FormData();
+  formData.append('file', blob, 'audio.webm');
+  formData.append('model', 'whisper-1');
+  formData.append('language', streamLang);
+  formData.append('response_format', 'json');
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${openaiKey}` },
+      body: formData
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data.text?.trim();
+
+    if (text && text.length > 0) {
+      chunkCount++;
+      addTranscriptEntry(text);
+      addLog('✅', `Chunk #${chunkCount}: "${text.substring(0, 40)}${text.length > 40 ? '...' : ''}"`);
+    } else {
+      addLog('🔇', 'Cisza — brak mowy w tym chunku');
+    }
+
+  } catch (e) {
+    showError('Błąd Whisper API: ' + e.message);
+    addLog('❌', 'Błąd transkrypcji: ' + e.message);
+  } finally {
+    setProcessing(false);
+    updateStats();
+  }
+}
+
+// ─── TRANSCRIPT UI ────────────────────────────────────────────────────────────
+function addTranscriptEntry(text) {
+  const empty = document.getElementById('transcript-empty');
+  if (empty) empty.remove();
+
+  const entry = { text, time: nowTime(), id: Date.now() };
+  transcriptEntries.push(entry);
+
+  const words = text.split(/\s+/).filter(w => w.length > 0);
+  wordCount += words.length;
+
+  const scroll = document.getElementById('transcript-scroll');
+  const el = document.createElement('div');
+  el.className = 't-entry';
+  el.id = `te-${entry.id}`;
+  el.innerHTML = `
+    <div class="t-time">${entry.time}</div>
+    <div class="t-text">${escapeHtml(text)}</div>
+  `;
+  scroll.appendChild(el);
+  scroll.scrollTop = scroll.scrollHeight;
+
+  // Auto-trigger coaching every 3 chunks
+  if (coachingEnabled && !isCoachingThinking && transcriptEntries.length % 3 === 0) {
+    setTimeout(() => runCoaching('auto'), 500);
+  }
+}
+
+function clearTranscript() {
+  if (!confirm('Wyczyścić transkrypt tej sesji?')) return;
+  transcriptEntries = [];
+  wordCount = 0;
+  chunkCount = 0;
+  totalRecordedSecs = 0;
+  const scroll = document.getElementById('transcript-scroll');
+  scroll.innerHTML = `
+    <div class="transcript-empty" id="transcript-empty">
+      <div class="transcript-empty-icon">🎙️</div>
+      <p>Naciśnij <strong>NAGRAJ</strong> i zacznij mówić.<br>Transkrypcja pojawi się tutaj w czasie rzeczywistym.</p>
+    </div>
+  `;
+  updateStats();
+  addLog('🗑️', 'Transkrypt wyczyszczony');
+}
+
+function exportTranscript() {
+  if (transcriptEntries.length === 0) {
+    showError('Brak transkryptu do eksportu');
+    return;
+  }
+  const lines = transcriptEntries.map(e => `[${e.time}] ${e.text}`).join('\n');
+  const header = `StreamMind Transkrypt — ${streamerName}\nSesja: ${new Date().toLocaleString('pl-PL')}\n${'─'.repeat(50)}\n\n`;
+  const full = header + lines;
+  const blob = new Blob([full], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `streammind-${streamerName || 'sesja'}-${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  addLog('💾', 'Transkrypt wyeksportowany');
+}
+
+// ─── ACTIVITY LOG ─────────────────────────────────────────────────────────────
+function addLog(icon, text) {
+  const log = document.getElementById('activity-log');
+  const el = document.createElement('div');
+  el.className = 'log-entry';
+  el.innerHTML = `
+    <div class="log-icon">${icon}</div>
+    <div class="log-text">${text}</div>
+    <div class="log-time">${nowTime()}</div>
+  `;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+
+  // Keep max 50 entries
+  while (log.children.length > 50) log.removeChild(log.firstChild);
+}
+
+// ─── STATS ────────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('stat-words').textContent = wordCount;
+  document.getElementById('stat-chunks').textContent = chunkCount;
+  document.getElementById('stat-duration').textContent = totalRecordedSecs + 's';
+  document.getElementById('word-count').textContent = wordCount + ' słów';
+
+  if (totalRecordedSecs > 0) {
+    const wpm = Math.round((wordCount / totalRecordedSecs) * 60);
+    document.getElementById('stat-wpm').textContent = wpm;
+  }
+}
+
+// ─── UI HELPERS ───────────────────────────────────────────────────────────────
+function updateRecordBtn() {
+  const btn = document.getElementById('btn-record');
+  if (isRecording) {
+    btn.classList.add('recording');
+    btn.innerHTML = `<svg viewBox="0 0 12 12" style="fill:currentColor;width:12px;height:12px;"><rect x="2" y="2" width="8" height="8" rx="1"/></svg> STOP`;
+  } else {
+    btn.classList.remove('recording');
+    btn.innerHTML = `<svg viewBox="0 0 12 12" style="fill:currentColor;width:12px;height:12px;"><circle cx="6" cy="6" r="5"/></svg> NAGRAJ`;
+  }
+}
+
+function setStatus(type, label) {
+  const chip = document.getElementById('status-chip');
+  chip.className = 'status-chip' + (type === 'live' ? ' live' : '');
+  chip.innerHTML = `<div class="status-chip-dot"></div>${label}`;
+}
+
+function setProcessing(active) {
+  document.getElementById('proc-indicator').classList.toggle('active', active);
+}
+
+function showError(msg) {
+  const toast = document.getElementById('error-toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 4000);
+}
+
+function getSupportedMime() {
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+  for (const t of types) {
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return '';
+}
+
+// ─── AI COACHING (MODULE 2) ───────────────────────────────────────────────────
+
+function toggleCoaching() {
+  if (!anthropicKey || !anthropicKey.startsWith('sk-ant-')) {
+    showError('Brak klucza Anthropic API — wróć do ustawień i dodaj klucz sk-ant-...');
+    return;
+  }
+  coachingEnabled = !coachingEnabled;
+  const track = document.getElementById('coaching-track');
+  const label = document.getElementById('coaching-label');
+  const tags = document.getElementById('suggestion-tags');
+  const btn = document.getElementById('btn-ask-ai');
+
+  track.classList.toggle('on', coachingEnabled);
+  label.textContent = coachingEnabled ? 'ON' : 'OFF';
+  tags.style.display = coachingEnabled ? 'flex' : 'none';
+  btn.disabled = !coachingEnabled;
+
+  if (coachingEnabled) {
+    addLog('🤖', 'AI Coach włączony — analizuję co 3 transkrypcje');
+    startCoachingLoop();
+  } else {
+    stopCoachingLoop();
+    addLog('🤖', 'AI Coach wyłączony');
+    resetCoachingCard();
+  }
+}
+
+function startCoachingLoop() {
+  // Trigger after every 3 transcript chunks automatically
+  // Also allow manual trigger
+}
+
+function stopCoachingLoop() {
+  if (coachingInterval) { clearInterval(coachingInterval); coachingInterval = null; }
+}
+
+async function triggerCoachingNow() {
+  if (!coachingEnabled || isCoachingThinking) return;
+  await runCoaching('auto');
+}
+
+async function manualTrigger(type) {
+  if (!coachingEnabled || isCoachingThinking) return;
+  await runCoaching(type);
+}
+
+async function runCoaching(mode) {
+  if (!anthropicKey) return;
+  if (transcriptEntries.length === 0) {
+    showError('Brak transkryptu — zacznij nagrywać najpierw');
+    return;
+  }
+
+  isCoachingThinking = true;
+  document.getElementById('coaching-thinking').classList.add('active');
+  document.getElementById('btn-ask-ai').disabled = true;
+
+  // Build recent transcript context (last ~600 words)
+  const recent = transcriptEntries.slice(-15).map(e => e.text).join(' ');
+
+  const modeInstructions = {
+    auto: 'Przeanalizuj transkrypt i daj jedną konkretną podpowiedź jak poprawić stream w tej chwili.',
+    joke: 'Zasugeruj konkretny żart lub zabawne nawiązanie pasujące do tego o czym teraz mówi streamer.',
+    energy: 'Zasugeruj jak podnieść energię i tempo — co konkretnie powiedzieć lub zrobić.',
+    engage: 'Zasugeruj jak teraz zaangażować czat — zadaj pytanie, zrób ankietę lub wyzwanie.',
+    slow: 'Zasugeruj jak płynnie zwolnić i przejść do spokojniejszej części streamu.'
+  };
+
+  const systemPrompt = `Jesteś AI Coachem dla streamera o nazwie "${streamerName || 'Streamer'}".
+${streamerPersona ? `Persona streamera: ${streamerPersona}` : ''}
+
+Twoja rola: analizujesz transkrypt tego co streamer powiedział i dajesz mu KONKRETNE, KRÓTKIE podpowiedzi co ma teraz zrobić lub powiedzieć na streamie, żeby widownia była bardziej zaangażowana.
+
+Zasady:
+- Podpowiedź max 2 zdania — streamer musi szybko to przeczytać
+- Bądź konkretny, nie ogólny ("powiedz X" nie "bądź zabawny")
+- Pisz po polsku
+- Zwróć JSON: {"type":"urgent"|"positive"|"warn"|"info","headline":"krótka podpowiedź max 10 słów","detail":"opcjonalne rozwinięcie max 20 słów"}
+- type: urgent=coś ważnego/pilne, positive=dobra robota/utrzymaj, warn=uwaga/coś nie gra, info=neutralna wskazówka`;
+
+  const userPrompt = `${modeInstructions[mode] || modeInstructions.auto}
+
+Ostatnie słowa streamera:
+"${recent}"
+
+Odpowiedz TYLKO JSON, bez żadnego tekstu poza nim.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': anthropicKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 200,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const raw = data.content?.[0]?.text?.trim() || '';
+
+    let parsed;
+    try {
+      const clean = raw.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch {
+      parsed = { type: 'info', headline: raw.substring(0, 60), detail: '' };
+    }
+
+    showCoachingCard(parsed);
+    addToCoachingHistory(parsed);
+    addLog('🤖', `Coach: ${parsed.headline}`);
+    captureCoachingMoment(parsed); // M3: auto-save positive moments
+
+  } catch (e) {
+    showError('Błąd AI Coach: ' + e.message);
+    addLog('❌', 'Błąd coachingu: ' + e.message);
+  } finally {
+    isCoachingThinking = false;
+    document.getElementById('coaching-thinking').classList.remove('active');
+    document.getElementById('btn-ask-ai').disabled = !coachingEnabled;
+  }
+}
+
+function showCoachingCard(data) {
+  const card = document.getElementById('coaching-card');
+  const idle = document.getElementById('coaching-idle');
+  if (idle) idle.remove();
+
+  card.className = `coaching-card ${data.type || 'info'}`;
+
+  const typeLabels = { urgent: '🚨 PILNE', positive: '✅ ŚWIETNIE', warn: '⚠️ UWAGA', info: '💡 WSKAZÓWKA' };
+  const typeClass = data.type || 'info';
+
+  card.innerHTML = `
+    <div class="coaching-card-type ${typeClass}">${typeLabels[typeClass] || '💡 WSKAZÓWKA'}</div>
+    <div class="coaching-card-text">${escapeHtml(data.headline || '')}</div>
+    ${data.detail ? `<div class="coaching-card-sub">${escapeHtml(data.detail)}</div>` : ''}
+  `;
+}
+
+function resetCoachingCard() {
+  const card = document.getElementById('coaching-card');
+  card.className = 'coaching-card';
+  card.innerHTML = `
+    <div class="coaching-idle" id="coaching-idle">
+      <div style="font-size:28px;opacity:0.3">🤖</div>
+      <div>Włącz AI Coacha i zacznij nagrywać.<br>Podpowiedzi pojawią się automatycznie.</div>
+    </div>
+  `;
+}
+
+function addToCoachingHistory(data) {
+  coachingHistory.unshift({ ...data, time: nowTime() });
+
+  const hist = document.getElementById('coaching-history');
+  // Clear "brak historii" placeholder
+  if (hist.querySelector('[style]')) hist.innerHTML = '';
+
+  const typeLabels = { urgent: '🚨 PILNE', positive: '✅ OK', warn: '⚠️ UWAGA', info: '💡 INFO' };
+  const el = document.createElement('div');
+  el.className = 'ch-entry';
+  el.innerHTML = `
+    <div class="ch-entry-header">
+      <div class="ch-type ${data.type}">${typeLabels[data.type] || '💡'}</div>
+      <div class="ch-time">${nowTime()}</div>
+    </div>
+    <div class="ch-text">${escapeHtml(data.headline)}</div>
+  `;
+  hist.insertBefore(el, hist.firstChild);
+
+  // Keep max 20
+  while (hist.children.length > 20) hist.removeChild(hist.lastChild);
+}
+
+// ─── MODULE 3: PERSONA & KNOWLEDGE BASE ───────────────────────────────────────
+
+// Persona state — persisted to localStorage
+let personaData = {
+  traits: [],
+  bio: '',
+  dna: { humor: 0, energy: 0, story: 0, chat: 0, pace: 0, raw: 0 },
+  topics: [],
+  moments: [],
+  sessions: [],
+  insights: []
+};
+
+let isPersonaThinking = false;
+let currentTab = 'summary';
+
+function loadPersona() {
+  try {
+    const saved = localStorage.getItem(`streammind_persona_${streamerName}`);
+    if (saved) {
+      personaData = { ...personaData, ...JSON.parse(saved) };
+      renderPersonaAll();
+    }
+  } catch(e) {}
+}
+
+function savePersona() {
+  try {
+    localStorage.setItem(`streammind_persona_${streamerName}`, JSON.stringify(personaData));
+  } catch(e) {}
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.p-tab').forEach((t, i) => {
+    t.classList.toggle('active', ['summary','moments','dna','sessions'][i] === tab);
+  });
+  document.querySelectorAll('.p-tab-content').forEach(c => {
+    c.classList.toggle('active', c.id === `tab-${tab}`);
+  });
+}
+
+// ── ANALYZE PERSONA ──────────────────────────────────────────────────────────
+async function analyzePersona() {
+  if (!anthropicKey) { showError('Brak klucza Anthropic API'); return; }
+  if (transcriptEntries.length < 3) { showError('Za mało transkryptu — nagraj więcej zanim zaczniesz analizę'); return; }
+  if (isPersonaThinking) return;
+
+  isPersonaThinking = true;
+  document.getElementById('persona-thinking').classList.add('active');
+  document.getElementById('btn-analyze').disabled = true;
+
+  const fullTranscript = transcriptEntries.map(e => e.text).join(' ');
+  const wpm = totalRecordedSecs > 0 ? Math.round((wordCount / totalRecordedSecs) * 60) : 0;
+
+  const systemPrompt = `Jesteś ekspertem od analizy stylu content creatorów i streamerów.
+Analizujesz transkrypt sesji streamera i budujesz jego profil osobowości i stylu.
+Odpowiadasz TYLKO w JSON, bez żadnego tekstu poza JSON.`;
+
+  const userPrompt = `Przeanalizuj poniższy transkrypt streamera "${streamerName || 'Streamer'}" i zwróć JSON z następującą strukturą:
+
+{
+  "bio": "1-2 zdania opisujące styl i osobowość tego streamera na podstawie transkryptu",
+  "traits": ["cecha1", "cecha2", "cecha3", "cecha4"],
+  "dna": {
+    "humor": 0-100,
+    "energy": 0-100,
+    "story": 0-100,
+    "chat": 0-100,
+    "pace": 0-100,
+    "raw": 0-100
+  },
+  "topics": ["temat1", "temat2", "temat3"],
+  "moments": [
+    {
+      "type": "joke|hype|story|insight",
+      "text": "cytat lub opis momentu (max 60 znaków)",
+      "why": "dlaczego ten moment był dobry (max 40 znaków)"
+    }
+  ],
+  "insights": [
+    "konkretna wskazówka jak streamer może się poprawić lub co robi dobrze (max 60 znaków)"
+  ]
+}
+
+Zasady:
+- moments: wybierz 3-5 najlepszych momentów z transkryptu
+- insights: 3-4 konkretne obserwacje
+- dna.pace: ${wpm} słów/min → przelicz na skalę 0-100 (120wpm=50, 180wpm=80)
+- Pisz po polsku
+- Odpowiedz TYLKO JSON
+
+Transkrypt:
+"${fullTranscript.substring(0, 3000)}"`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': anthropicKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    const raw = data.content?.[0]?.text?.trim() || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    // Merge into personaData
+    if (parsed.bio) personaData.bio = parsed.bio;
+    if (parsed.traits) personaData.traits = [...new Set([...personaData.traits, ...parsed.traits])].slice(0, 8);
+    if (parsed.dna) personaData.dna = { ...personaData.dna, ...parsed.dna };
+    if (parsed.topics) personaData.topics = [...new Set([...personaData.topics, ...parsed.topics])].slice(0, 10);
+    if (parsed.moments) personaData.moments = [...parsed.moments, ...personaData.moments].slice(0, 20);
+    if (parsed.insights) personaData.insights = parsed.insights;
+
+    // Save session
+    const sessionDuration = sessionStartTime
+      ? Math.floor((Date.now() - sessionStartTime) / 1000)
+      : totalRecordedSecs;
+
+    personaData.sessions.unshift({
+      date: new Date().toLocaleDateString('pl-PL'),
+      time: nowTime(),
+      duration: sessionDuration,
+      words: wordCount,
+      chunks: chunkCount,
+      summary: parsed.bio || '—'
+    });
+
+    personaData.sessions = personaData.sessions.slice(0, 20);
+
+    savePersona();
+    renderPersonaAll();
+    addLog('🧬', 'Profil personas zaktualizowany!');
+    switchTab('summary');
+
+  } catch(e) {
+    showError('Błąd analizy persony: ' + e.message);
+    addLog('❌', 'Błąd analizy: ' + e.message);
+  } finally {
+    isPersonaThinking = false;
+    document.getElementById('persona-thinking').classList.remove('active');
+    document.getElementById('btn-analyze').disabled = false;
+  }
+}
+
+// ── AUTO-CAPTURE MOMENTS ──────────────────────────────────────────────────────
+// When AI Coach flags something as positive, also save it as a moment
+function captureCoachingMoment(coachData) {
+  if (!coachData || coachData.type !== 'positive') return;
+  const recentText = transcriptEntries.slice(-2).map(e => e.text).join(' ');
+  const moment = {
+    type: 'hype',
+    text: recentText.substring(0, 60),
+    why: coachData.headline?.substring(0, 40) || 'AI zanotował jako dobry moment',
+    time: nowTime()
+  };
+  personaData.moments.unshift(moment);
+  personaData.moments = personaData.moments.slice(0, 20);
+  savePersona();
+  renderMoments();
+  addLog('⭐', 'Moment zapisany do bazy wiedzy');
+}
+
+// ── RENDER FUNCTIONS ──────────────────────────────────────────────────────────
+function renderPersonaAll() {
+  renderSummary();
+  renderMoments();
+  renderDNA();
+  renderSessions();
+}
+
+function renderSummary() {
+  document.getElementById('p-name').textContent = streamerName || 'Streamer';
+  document.getElementById('p-bio').textContent = personaData.bio || 'Kliknij ANALIZUJ STYL po sesji.';
+
+  const traitsEl = document.getElementById('p-traits');
+  traitsEl.innerHTML = personaData.traits.map(t =>
+    `<div class="p-trait">${escapeHtml(t)}</div>`
+  ).join('');
+
+  // Insights
+  const insEl = document.getElementById('p-insights');
+  if (personaData.insights?.length > 0) {
+    document.getElementById('p-summary-empty').style.display = 'none';
+    insEl.style.display = 'flex';
+    insEl.innerHTML = personaData.insights.map(ins => `
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--text);line-height:1.4;">
+        💡 ${escapeHtml(ins)}
+      </div>
+    `).join('');
+  }
+}
+
+function renderMoments() {
+  const list = document.getElementById('moments-list');
+  const empty = document.getElementById('moments-empty');
+
+  if (personaData.moments.length === 0) {
+    empty.style.display = 'flex';
+    list.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.style.display = 'flex';
+
+  list.innerHTML = personaData.moments.map(m => `
+    <div class="moment-card">
+      <div class="moment-card-header">
+        <div class="moment-type ${m.type || 'hype'}">${{joke:'😂 ŻART', hype:'🔥 HYPE', story:'📖 HISTORIA', insight:'💡 INSIGHT'}[m.type] || '⭐ MOMENT'}</div>
+        <div class="moment-time">${m.time || '—'}</div>
+      </div>
+      <div class="moment-text">${escapeHtml(m.text || '')}</div>
+      ${m.why ? `<div class="moment-why">${escapeHtml(m.why)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderDNA() {
+  const empty = document.getElementById('dna-empty');
+  const grid = document.getElementById('dna-grid');
+  const d = personaData.dna;
+
+  const hasData = Object.values(d).some(v => v > 0);
+  empty.style.display = hasData ? 'none' : 'flex';
+  grid.style.display = hasData ? 'flex' : 'none';
+
+  if (!hasData) return;
+
+  const labels = {
+    humor: ['Niski','Średni','Wysoki','🔥 MAX'],
+    energy: ['Spokojny','Umiarkowany','Energiczny','⚡ MAX'],
+    story: ['Brak','Trochę','Dobry','📖 Mistrz'],
+    chat: ['Rzadko','Czasem','Często','💬 Non-stop'],
+    pace: ['Wolno','Normalnie','Szybko','🚀 Turbo'],
+    raw: ['Czysty','Trochę','Często','🤬 Hardcore']
+  };
+
+  const getLabel = (key, val) => {
+    const opts = labels[key];
+    if (val < 25) return opts[0];
+    if (val < 50) return opts[1];
+    if (val < 75) return opts[2];
+    return opts[3];
+  };
+
+  ['humor','energy','story','chat','pace','raw'].forEach(key => {
+    const el = document.getElementById(`dna-${key}`);
+    const valEl = document.getElementById(`dna-${key}-val`);
+    if (el) el.style.width = `${d[key] || 0}%`;
+    if (valEl) valEl.textContent = getLabel(key, d[key] || 0);
+  });
+
+  if (personaData.topics.length > 0) {
+    document.getElementById('dna-topics').innerHTML = `
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">ULUBIONE TEMATY</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">
+        ${personaData.topics.map(t => `<div class="p-trait learned">${escapeHtml(t)}</div>`).join('')}
+      </div>
+    `;
+  }
+}
+
+function renderSessions() {
+  const list = document.getElementById('sessions-list');
+  const empty = document.getElementById('sessions-empty');
+
+  if (personaData.sessions.length === 0) {
+    empty.style.display = 'flex';
+    list.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.style.display = 'flex';
+
+  list.innerHTML = personaData.sessions.map(s => `
+    <div class="session-card">
+      <div class="session-card-header">
+        <div class="session-date">${s.date} ${s.time}</div>
+        <div class="session-dur">${formatDuration(s.duration)}</div>
+      </div>
+      <div class="session-stats">
+        <div class="session-stat"><strong>${s.words || 0}</strong> słów</div>
+        <div class="session-stat"><strong>${s.chunks || 0}</strong> chunk.</div>
+      </div>
+      <div class="session-summary">${escapeHtml(s.summary || '—')}</div>
+    </div>
+  `).join('');
+}
+
+function formatDuration(secs) {
+  if (!secs) return '—';
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function nowTime() {
+  return new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+</script>
+</body>
+</html>

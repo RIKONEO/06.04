@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "archetype": {
+      "type": "string"
+    },
+    "voice_fingerprint": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "W\u0142asna",
+        "Influencer",
+        "Podcaster",
+        "Sprzeda\u017c",
+        "Coach",
+        "Youtuber",
+        "Inne"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "persona_json": {
+      "type": "string"
+    },
+    "style_scores": {
+      "type": "object"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "string"
+    },
+    "thumbnail_color": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "PersonaLibrary"
+}

@@ -1,0 +1,11 @@
+ID;Firma;Kontaktperson;Branża;Telefon;Email;LinkedIn;Produkt;Quelle;Status;Priorytet;Datum_Erstkontakt;Datum_letzter_Kontakt;Datum_naechster_Kontakt;Kanal_letzter_Kontakt;Demo_gemacht;Demo_Datum;Angebot_gesendet;Angebot_Betrag_EUR;Abschluss_Datum;MRR_EUR;Notizen
+001;Elektro Muttersbach GmbH;[Vorname];Elektriker;+49 461 (Website);info@muttersbach.de;;HandwerkPro + AngebotGPT;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Großer Betrieb 70+ Jahre — hohes Potenzial
+002;Electro Josten Husby;[Vorname];Elektriker;;info@elektro-josten.de;;HandwerkPro + SprachAgent;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Familienbetrieb seit 1923 — 4. Generation
+003;Wilhelm Jensen GmbH;[Vorname];SHK;+49 461 43010750;;;HandwerkPro + AngebotGPT;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;SHK Flensburg — kein digitales Angebotssystem sichtbar
+004;MT Hairdesign Flensburg;[Vorname];Friseur;+49 461 3132879;;;BewertungsKI + SprachAgent;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Fryzjer — quickwin Bewertungs-Sprint ideal
+005;Therapiezentrum Flensburg;[Vorname];Physiotherapie;;info@therapiezentrum-flensburg.de;;TherapieBüro + SprachAgent;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;15+ Mitarbeiter — größtes Potenzial unter Physios
+006;KFZ Werkstatt 13111;[Vorname];KFZ-Werkstatt;;info@kfz-werkstatt-13111.de;;SprachAgent + BewertungsKI;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Quickwin: KI-Telefon 1 Monat für 99 EUR
+007;Lichtfabrik Studio Flensburg;[Vorname];Fotografie;+49 46131328338;;;FotografenBüro + BewertungsKI;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Modernes Studio — bereit für Digitalisierung
+008;Jasmine Redmann Fotografin;[Vorname];Fotografie;;info@jasmineredmann.de;;FotografenBüro + BewertungsKI;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Eigenes Atelier — kein Booking-System sichtbar
+009;Friseur Coco Flensburg;[Vorname];Friseur;+49 461 8079120;;;BewertungsKI + SprachAgent;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Quickwin: Bewertungs-Sprint
+010;KFZ Service Center Harrislee;[Vorname];KFZ-Werkstatt;+49 461 80724497;;;SprachAgent + BewertungsKI;TARGET_LIST;Neu;A;2026-04-07;;;;;;;;;;;Großes Servicecenter — viele Anrufe täglich

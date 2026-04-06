@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoTalk · Conversation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #060610;
+  --s1: #0a0a1a;
+  --s2: #0e0e22;
+  --s3: #12122a;
+  --b1: #181830;
+  --b2: #202040;
+  --b3: #2c2c50;
+  --you: #00e5a0;
+  --you-dim: rgba(0,229,160,0.08);
+  --you-border: rgba(0,229,160,0.20);
+  --them: #7c6dff;
+  --them-dim: rgba(124,109,255,0.08);
+  --them-border: rgba(124,109,255,0.20);
+  --joke: #00e5a0;
+  --fact: #448aff;
+  --move: #ffb830;
+  --red: #ff4560;
+  --red-dim: rgba(255,69,96,0.08);
+  --text: #dde0f0;
+  --muted: #484870;
+  --muted2: #242440;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --r: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--b2); border-radius: 2px; }
+
+/* ════════════════════════════════════
+   SETUP
+════════════════════════════════════ */
+#setup {
+  flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.setup-inner { width: 100%; max-width: 440px; }
+.setup-logo { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--you); margin-bottom: 4px; }
+.setup-title { font-size: 32px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.setup-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+
+.setup-block { background: var(--s1); border: 1px solid var(--b2); border-radius: var(--r); overflow: hidden; margin-bottom: 10px; }
+.setup-block-hd { padding: 7px 12px; background: var(--s2); font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--b1); }
+.setup-block-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+.f label { display: block; font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 5px; }
+.f input, .f textarea, .f select {
+  width: 100%; background: var(--bg); border: 1px solid var(--b2); border-radius: 6px;
+  padding: 9px 11px; color: var(--text); font-family: var(--mono); font-size: 11px; outline: none;
+  transition: border-color 0.15s;
+}
+.f input:focus, .f textarea:focus { border-color: var(--you); }
+.f input::placeholder, .f textarea::placeholder { color: var(--muted2); }
+.f textarea { resize: vertical; min-height: 60px; font-family: var(--sans); font-size: 12px; line-height: 1.5; }
+.f .hint { font-size: 10px; color: var(--muted); margin-top: 3px; }
+.f .hint a { color: var(--fact); text-decoration: none; }
+
+.f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.btn-launch {
+  width: 100%; padding: 13px; background: var(--you); color: #000; border: none;
+  border-radius: var(--r); font-weight: 700; font-size: 15px; cursor: pointer;
+  transition: opacity 0.15s; margin-top: 4px; letter-spacing: 0.5px;
+}
+.btn-launch:hover { opacity: 0.88; }
+
+/* ════════════════════════════════════
+   APP
+════════════════════════════════════ */
+#app { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+
+/* TOPBAR */
+.topbar {
+  height: 44px; display: flex; align-items: center; gap: 10px;
+  padding: 0 12px; border-bottom: 1px solid var(--b1);
+  background: var(--s1); flex-shrink: 0;
+}
+.topbar-logo { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 3px; color: var(--you); flex-shrink: 0; }
+.topbar-sep { width: 1px; height: 18px; background: var(--b2); flex-shrink: 0; }
+
+/* WHO IS TALKING indicator */
+.talking-indicator {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.talk-pill {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  border: 1px solid transparent; transition: all 0.2s;
+  color: var(--muted); background: var(--s2); border-color: var(--b2);
+}
+.talk-pill.active-you { color: var(--you); background: var(--you-dim); border-color: var(--you-border); }
+.talk-pill.active-them { color: var(--them); background: var(--them-dim); border-color: var(--them-border); }
+.talk-pulse { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.talk-pill.active-you .talk-pulse, .talk-pill.active-them .talk-pulse { animation: pulse-dot 0.8s infinite; }
+@keyframes pulse-dot { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.6} }
+
+.topbar-topic {
+  flex: 1; font-size: 12px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px;
+}
+.topbar-topic strong { color: var(--text); font-weight: 600; }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.session-time { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+.session-time.on { color: var(--you); }
+
+.phase-badge {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 4px; background: var(--s2); color: var(--muted); border: 1px solid var(--b2);
+}
+.phase-badge.intro { color: var(--you); background: var(--you-dim); border-color: var(--you-border); }
+.phase-badge.main { color: var(--fact); background: rgba(68,138,255,0.08); border-color: rgba(68,138,255,0.2); }
+.phase-badge.close { color: var(--move); background: rgba(255,184,48,0.08); border-color: rgba(255,184,48,0.2); }
+
+.btn-icon { background: var(--s2); border: 1px solid var(--b2); border-radius: 5px; padding: 5px 8px; color: var(--muted); font-size: 13px; cursor: pointer; transition: color 0.12s; line-height: 1; }
+.btn-icon:hover { color: var(--text); }
+
+/* MAIN LAYOUT */
+.main { flex: 1; overflow: hidden; display: grid; grid-template-columns: 1fr 380px; }
+
+/* ════════════════════════════════════
+   LEFT: CONVERSATION
+════════════════════════════════════ */
+.conv-col { display: flex; flex-direction: column; border-right: 1px solid var(--b1); overflow: hidden; }
+
+/* LIVE AUDIO BARS */
+.audio-bars {
+  padding: 8px 12px; border-bottom: 1px solid var(--b1);
+  display: flex; gap: 12px; align-items: center; flex-shrink: 0; background: var(--s1);
+}
+.audio-source { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.audio-source-hd { display: flex; justify-content: space-between; align-items: center; }
+.audio-source-label { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; }
+.audio-source.you .audio-source-label { color: var(--you); }
+.audio-source.them .audio-source-label { color: var(--them); }
+.audio-source-status { font-family: var(--mono); font-size: 8px; }
+.audio-source.you .audio-source-status { color: var(--you); }
+.audio-source.them .audio-source-status { color: var(--them); }
+
+.bars-row { display: flex; gap: 2px; align-items: flex-end; height: 24px; }
+.bar { flex: 1; border-radius: 2px; height: 3px; transition: height 0.07s ease, background 0.07s; }
+.bar.you-bar { background: var(--b3); }
+.bar.you-bar.on { background: var(--you); }
+.bar.them-bar { background: var(--b3); }
+.bar.them-bar.on { background: var(--them); }
+
+.audio-sep { width: 1px; height: 30px; background: var(--b2); flex-shrink: 0; }
+
+/* CONVERSATION SCROLL */
+.conv-scroll { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.conv-scroll::-webkit-scrollbar { width: 2px; }
+.conv-scroll::-webkit-scrollbar-thumb { background: var(--b2); }
+
+.conv-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--muted); text-align: center; padding: 20px; }
+.conv-empty-ico { font-size: 32px; opacity: 0.2; }
+.conv-empty p { font-size: 13px; line-height: 1.7; }
+
+/* CHAT BUBBLES */
+.msg { display: flex; flex-direction: column; gap: 2px; animation: msgIn 0.2s ease; max-width: 85%; }
+.msg.you { align-self: flex-end; align-items: flex-end; }
+.msg.them { align-self: flex-start; align-items: flex-start; }
+
+@keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.msg-bubble {
+  padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.55; position: relative;
+}
+.msg.you .msg-bubble {
+  background: var(--you-dim); border: 1px solid var(--you-border);
+  border-bottom-right-radius: 4px; color: var(--text);
+}
+.msg.them .msg-bubble {
+  background: var(--them-dim); border: 1px solid var(--them-border);
+  border-bottom-left-radius: 4px; color: var(--text);
+}
+
+.msg-meta { display: flex; align-items: center; gap: 6px; }
+.msg-speaker { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+.msg.you .msg-speaker { color: var(--you); }
+.msg.them .msg-speaker { color: var(--them); }
+.msg-time { font-family: var(--mono); font-size: 9px; color: var(--muted2); }
+
+/* DATE DIVIDER */
+.date-divider { text-align: center; font-family: var(--mono); font-size: 9px; color: var(--muted2); letter-spacing: 1px; padding: 4px 0; }
+
+/* CONTROLS BAR */
+.conv-controls {
+  padding: 10px 12px; border-top: 1px solid var(--b1);
+  display: flex; align-items: center; gap: 8px; background: var(--s1); flex-shrink: 0;
+}
+
+.src-toggle {
+  display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-radius: 6px; font-weight: 600; font-size: 12px;
+  cursor: pointer; transition: all 0.15s; border: 1px solid transparent; flex-shrink: 0;
+}
+.src-toggle.mic { background: var(--s2); border-color: var(--b2); color: var(--muted); }
+.src-toggle.mic.on { background: var(--you-dim); border-color: var(--you-border); color: var(--you); }
+.src-toggle.sys { background: var(--s2); border-color: var(--b2); color: var(--muted); }
+.src-toggle.sys.on { background: var(--them-dim); border-color: var(--them-border); color: var(--them); }
+
+.src-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.src-toggle.on .src-dot { animation: pulse-dot 1s infinite; }
+
+.chunk-mini { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.chunk-bar-track { height: 2px; background: var(--b2); border-radius: 1px; overflow: hidden; }
+.chunk-bar-fill { height: 100%; border-radius: 1px; width: 0%; transition: width 0.5s linear; }
+.chunk-bar-fill.you { background: var(--you); }
+.chunk-bar-fill.them { background: var(--them); }
+.chunk-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 8px; color: var(--muted2); }
+
+.ctrl-sep { width: 1px; height: 28px; background: var(--b2); flex-shrink: 0; }
+
+.ctrl-stats { display: flex; gap: 10px; font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.ctrl-stat { display: flex; flex-direction: column; gap: 1px; }
+.ctrl-stat-val { font-size: 12px; font-weight: 700; }
+.ctrl-stat-val.you { color: var(--you); }
+.ctrl-stat-val.them { color: var(--them); }
+
+/* ════════════════════════════════════
+   RIGHT: COACH
+════════════════════════════════════ */
+.coach-col { display: flex; flex-direction: column; overflow: hidden; }
+
+/* COACH CARDS */
+.cards-wrap { flex: 1; display: flex; flex-direction: column; gap: 0; overflow: hidden; }
+
+.coach-card {
+  flex: 1; display: flex; flex-direction: column; border-bottom: 1px solid var(--b1);
+  cursor: pointer; transition: background 0.15s; overflow: hidden; min-height: 0; position: relative;
+}
+.coach-card:last-child { border-bottom: none; }
+.coach-card:hover { background: var(--s2); }
+
+/* fresh glow */
+.coach-card.glow-joke { box-shadow: inset 3px 0 0 var(--joke); }
+.coach-card.glow-fact { box-shadow: inset 3px 0 0 var(--fact); }
+.coach-card.glow-move { box-shadow: inset 3px 0 0 var(--move); }
+
+.card-hd {
+  padding: 10px 12px 6px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.card-type { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+.card-type.joke { color: var(--joke); }
+.card-type.fact { color: var(--fact); }
+.card-type.move { color: var(--move); }
+.card-type.idle { color: var(--muted); }
+
+.card-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.card-type:not(.idle) .card-dot { animation: pulse-dot 2s infinite; }
+
+.card-actions { display: flex; gap: 4px; }
+.card-btn { background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 2px 5px; border-radius: 3px; transition: all 0.12s; }
+.card-btn:hover { color: var(--text); background: var(--b2); }
+
+.card-body { flex: 1; padding: 0 12px 10px; overflow-y: auto; display: flex; align-items: flex-start; }
+.card-body::-webkit-scrollbar { width: 2px; }
+.card-text { font-size: 14px; font-weight: 500; line-height: 1.55; color: var(--text); }
+.card-text.idle { font-size: 12px; color: var(--muted); font-style: italic; font-weight: 400; }
+
+.card-footer { padding: 4px 12px 8px; display: flex; justify-content: space-between; flex-shrink: 0; }
+.card-footer-hint { font-family: var(--mono); font-size: 8px; color: var(--muted2); }
+.card-used-count { font-family: var(--mono); font-size: 8px; color: var(--muted2); }
+
+/* keyboard shortcut badge */
+.kbd { display: inline-block; font-family: var(--mono); font-size: 8px; padding: 1px 5px; background: var(--b2); border-radius: 3px; color: var(--muted); border: 1px solid var(--b3); }
+
+/* COACH THINKING */
+.coach-thinking {
+  display: none; padding: 6px 12px; border-bottom: 1px solid var(--b1);
+  font-family: var(--mono); font-size: 9px; color: var(--you); letter-spacing: 1px;
+  align-items: center; gap: 6px; flex-shrink: 0;
+}
+.coach-thinking.on { display: flex; }
+
+/* NOTES SECTION */
+.notes-section {
+  border-top: 1px solid var(--b1); display: flex; flex-direction: column;
+  max-height: 230px; flex-shrink: 0;
+}
+.notes-hd {
+  padding: 8px 12px; border-bottom: 1px solid var(--b1);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.notes-hd-title { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.notes-count { font-family: var(--mono); font-size: 9px; color: var(--muted2); }
+
+.notes-list { flex: 1; overflow-y: auto; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
+.note-row { display: flex; gap: 5px; padding: 5px 8px; border-radius: 5px; align-items: flex-start; animation: msgIn 0.15s ease; }
+.note-row.rule { background: rgba(0,229,160,0.06); border: 1px solid rgba(0,229,160,0.12); }
+.note-row.correction { background: rgba(255,184,48,0.06); border: 1px solid rgba(255,184,48,0.12); }
+.note-row.general { background: var(--s2); border: 1px solid var(--b2); }
+.note-icon { font-size: 10px; flex-shrink: 0; padding-top: 1px; }
+.note-text { font-size: 12px; color: var(--text); line-height: 1.4; flex: 1; }
+.note-del { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 12px; padding: 0 2px; transition: color 0.12s; }
+.note-del:hover { color: var(--red); }
+
+.notes-input { padding: 8px 10px; border-top: 1px solid var(--b1); display: flex; gap: 5px; flex-shrink: 0; }
+.note-select { background: var(--bg); border: 1px solid var(--b2); border-radius: 5px; padding: 6px 7px; color: var(--muted); font-family: var(--mono); font-size: 9px; outline: none; cursor: pointer; }
+.note-input { flex: 1; background: var(--bg); border: 1px solid var(--b2); border-radius: 5px; padding: 6px 10px; color: var(--text); font-family: var(--sans); font-size: 12px; outline: none; }
+.note-input:focus { border-color: var(--you); }
+.note-input::placeholder { color: var(--muted2); }
+.note-add { padding: 6px 12px; background: var(--you-dim); border: 1px solid var(--you-border); border-radius: 5px; color: var(--you); font-family: var(--mono); font-size: 9px; cursor: pointer; white-space: nowrap; transition: all 0.12s; }
+.note-add:hover { background: rgba(0,229,160,0.15); }
+
+/* NOISE LOG (hidden by default) */
+.noise-log { display: none; position: fixed; bottom: 10px; right: 10px; width: 320px; max-height: 200px; background: var(--s1); border: 1px solid var(--b2); border-radius: var(--r); overflow: hidden; z-index: 100; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+.noise-log.open { display: flex; flex-direction: column; }
+.noise-log-hd { padding: 6px 10px; background: var(--s2); border-bottom: 1px solid var(--b1); display: flex; justify-content: space-between; align-items: center; }
+.noise-log-title { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.noise-log-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
+.noise-log-scroll { flex: 1; overflow-y: auto; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
+.noise-row { font-family: var(--mono); font-size: 10px; color: var(--muted); padding: 3px 0; border-bottom: 1px solid var(--b1); }
+.noise-row span { color: var(--red); margin-right: 6px; }
+
+/* EXPORT OVERLAY */
+.export-overlay { display: none; position: fixed; inset: 0; background: rgba(6,6,16,0.85); z-index: 200; align-items: center; justify-content: center; }
+.export-overlay.open { display: flex; }
+.export-box { background: var(--s1); border: 1px solid var(--b2); border-radius: var(--r); padding: 24px; width: 480px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px; }
+.export-title { font-size: 18px; font-weight: 700; color: #fff; }
+.export-area { background: var(--bg); border: 1px solid var(--b2); border-radius: 6px; padding: 12px; font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--text); max-height: 300px; overflow-y: auto; white-space: pre-wrap; }
+.export-btns { display: flex; gap: 8px; }
+
+/* SHORTCUTS TOOLTIP */
+.shortcuts-hint { padding: 6px 12px; background: var(--s2); border-top: 1px solid var(--b1); display: flex; gap: 12px; flex-shrink: 0; }
+.shortcut-item { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 9px; color: var(--muted); }
+
+/* TOASTS */
+.err-toast { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(70px); background: var(--red-dim); border: 1px solid rgba(255,69,96,0.4); color: var(--red); padding: 8px 16px; border-radius: 6px; font-size: 11px; font-family: var(--mono); z-index: 9999; transition: transform 0.25s; max-width: 90vw; text-align: center; }
+.err-toast.show { transform: translateX(-50%) translateY(0); }
+.ok-toast { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(70px); background: var(--you-dim); border: 1px solid var(--you-border); color: var(--you); padding: 8px 16px; border-radius: 6px; font-size: 11px; font-family: var(--mono); z-index: 9999; transition: transform 0.25s; max-width: 90vw; text-align: center; }
+.ok-toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ANIMATIONS */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.dots span { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; margin: 0 1px; animation: dotB 1.2s infinite ease-in-out; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotB { 0%,100%{opacity:0.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)} }
+
+.btn-sm { padding: 4px 9px; border-radius: 4px; font-family: var(--mono); font-size: 9px; letter-spacing: 1px; cursor: pointer; transition: all 0.12s; border: 1px solid var(--b2); background: none; color: var(--muted); }
+.btn-sm:hover { color: var(--text); border-color: var(--b3); }
+.btn-sm.you { background: var(--you-dim); color: var(--you); border-color: var(--you-border); }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="setup-inner">
+    <div class="setup-logo">NeoTalk</div>
+    <div class="setup-title">Conversation Coach</div>
+    <div class="setup-sub">AI który słyszy obie strony rozmowy i podpowiada w czasie rzeczywistym.</div>
+
+    <div class="setup-block">
+      <div class="setup-block-hd">🔑 API Keys</div>
+      <div class="setup-block-body">
+        <div class="f">
+          <label>OpenAI (Whisper — transkrypcja)</label>
+          <input type="password" id="cfg-openai" placeholder="sk-..." autocomplete="off"/>
+          <div class="hint"><a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com →</a></div>
+        </div>
+        <div class="f">
+          <label>Anthropic (Claude — coaching)</label>
+          <input type="password" id="cfg-anthropic" placeholder="sk-ant-..." autocomplete="off"/>
+          <div class="hint"><a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com →</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-block">
+      <div class="setup-block-hd">👤 Twój Profil</div>
+      <div class="setup-block-body">
+        <div class="f-row">
+          <div class="f">
+            <label>Twoje imię / nick</label>
+            <input type="text" id="cfg-name" placeholder="np. PYRA"/>
+          </div>
+          <div class="f">
+            <label>Język rozmowy</label>
+            <input type="text" id="cfg-lang" value="pl"/>
+          </div>
+        </div>
+        <div class="f">
+          <label>Persona / styl (opcjonalnie)</label>
+          <textarea id="cfg-persona" placeholder="np. Spokojny, suchy humor, mówię mało ale konkretnie. Sprzedawca B2B..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-block">
+      <div class="setup-block-hd">🤖 Model AI</div>
+      <div class="setup-block-body">
+        <div class="f">
+          <label>Claude Model</label>
+          <select id="cfg-model">
+            <option value="claude-sonnet-4-20250514">Claude Sonnet 4 (zalecany)</option>
+            <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (szybszy, tańszy)</option>
+            <option value="claude-opus-4-5">Claude Opus 4.5 (najlepszy, droższy)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-launch" onclick="launch()">ZACZNIJ SESJĘ →</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">NEOTALK</div>
+    <div class="topbar-sep"></div>
+    <div class="talking-indicator">
+      <div class="talk-pill" id="pill-you">
+        <div class="talk-pulse"></div>
+        <span id="pill-you-name">TY</span>
+      </div>
+      <div class="talk-pill" id="pill-them">
+        <div class="talk-pulse"></div>
+        ROZMÓWCA
+      </div>
+    </div>
+    <div class="topbar-topic" id="topbar-topic">Temat: —</div>
+    <div class="topbar-right">
+      <div class="phase-badge" id="phase-badge">OCZEKIWANIE</div>
+      <div class="session-time" id="session-time">00:00:00</div>
+      <button class="btn-icon" onclick="openExport()" title="Eksport sesji">⎘</button>
+      <button class="btn-icon" onclick="toggleNoiseLog()" title="Noise log">🐛</button>
+      <button class="btn-icon" onclick="goSetup()" title="Ustawienia">⚙</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT: CONVERSATION -->
+    <div class="conv-col">
+
+      <!-- AUDIO BARS -->
+      <div class="audio-bars">
+        <div class="audio-source you">
+          <div class="audio-source-hd">
+            <div class="audio-source-label">🎙 TY</div>
+            <div class="audio-source-status" id="mic-status">OFF</div>
+          </div>
+          <div class="bars-row" id="mic-bars"></div>
+        </div>
+        <div class="audio-sep"></div>
+        <div class="audio-source them">
+          <div class="audio-source-hd">
+            <div class="audio-source-label">🔊 ROZMÓWCA</div>
+            <div class="audio-source-status" id="sys-status">OFF</div>
+          </div>
+          <div class="bars-row" id="sys-bars"></div>
+        </div>
+      </div>
+
+      <!-- MESSAGES -->
+      <div class="conv-scroll" id="conv-scroll">
+        <div class="conv-empty" id="conv-empty">
+          <div class="conv-empty-ico">💬</div>
+          <p>
+            Włącz <strong style="color:var(--you)">MIC</strong> żeby nagrywać siebie.<br>
+            Włącz <strong style="color:var(--them)">SYSTEM</strong> żeby nagrywać rozmówcę.<br><br>
+            <span style="font-size:12px;color:var(--muted)">SYSTEM wymaga Chrome + udostępnienia karty<br>z zaznaczonym "Udostępnij dźwięk systemu".</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="conv-controls">
+        <button class="src-toggle mic" id="btn-mic" onclick="toggleMic()">
+          <div class="src-dot"></div>MIC
+        </button>
+        <button class="src-toggle sys" id="btn-sys" onclick="toggleSys()">
+          <div class="src-dot"></div>SYSTEM
+        </button>
+        <div class="ctrl-sep"></div>
+        <div class="chunk-mini">
+          <div class="chunk-bar-track">
+            <div class="chunk-bar-fill you" id="chunk-fill-mic" style="width:0%"></div>
+          </div>
+          <div class="chunk-bar-track" style="margin-top:3px">
+            <div class="chunk-bar-fill them" id="chunk-fill-sys" style="width:0%"></div>
+          </div>
+          <div class="chunk-meta">
+            <span id="chunk-mic-lbl">MIC —</span>
+            <span id="chunk-sys-lbl">SYS —</span>
+          </div>
+        </div>
+        <div class="ctrl-sep"></div>
+        <div class="ctrl-stats">
+          <div class="ctrl-stat">
+            <div class="ctrl-stat-val you" id="stat-you-words">0</div>
+            <div style="font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)">Ty słów</div>
+          </div>
+          <div class="ctrl-stat">
+            <div class="ctrl-stat-val them" id="stat-them-words">0</div>
+            <div style="font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)">On słów</div>
+          </div>
+          <div class="ctrl-stat">
+            <div class="ctrl-stat-val" id="stat-noise">0</div>
+            <div style="font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)">Filtr.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: COACH -->
+    <div class="coach-col">
+      <div class="coach-thinking" id="coach-thinking">
+        <div class="dots"><span></span><span></span><span></span></div>AI generuje podpowiedzi...
+      </div>
+
+      <div class="cards-wrap">
+        <!-- CARD 1: JOKE -->
+        <div class="coach-card" id="card-joke" onclick="useCard('joke')" title="Kliknij gdy użyjesz [1]">
+          <div class="card-hd">
+            <div class="card-type idle" id="card-joke-type"><div class="card-dot"></div>😂 ŻART</div>
+            <div class="card-actions">
+              <span class="kbd">1</span>
+              <button class="card-btn" onclick="event.stopPropagation();refreshOne('joke')" title="Odśwież">↻</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-text idle" id="card-joke-text">Zacznij nagrywać — AI dobierze żart do rozmowy.</div>
+          </div>
+          <div class="card-footer">
+            <div class="card-footer-hint">Kliknij gdy użyjesz</div>
+            <div class="card-used-count" id="card-joke-used"></div>
+          </div>
+        </div>
+
+        <!-- CARD 2: FACT -->
+        <div class="coach-card" id="card-fact" onclick="useCard('fact')" title="Kliknij gdy użyjesz [2]">
+          <div class="card-hd">
+            <div class="card-type idle" id="card-fact-type"><div class="card-dot"></div>🤔 CIEKAWOSTKA</div>
+            <div class="card-actions">
+              <span class="kbd">2</span>
+              <button class="card-btn" onclick="event.stopPropagation();refreshOne('fact')" title="Odśwież">↻</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-text idle" id="card-fact-text">Zacznij nagrywać — AI dobierze ciekawostkę.</div>
+          </div>
+          <div class="card-footer">
+            <div class="card-footer-hint">Kliknij gdy użyjesz</div>
+            <div class="card-used-count" id="card-fact-used"></div>
+          </div>
+        </div>
+
+        <!-- CARD 3: MOVE -->
+        <div class="coach-card" id="card-move" onclick="useCard('move')" title="Kliknij gdy użyjesz [3]">
+          <div class="card-hd">
+            <div class="card-type idle" id="card-move-type"><div class="card-dot"></div>📋 NASTĘPNY RUCH</div>
+            <div class="card-actions">
+              <span class="kbd">3</span>
+              <button class="card-btn" onclick="event.stopPropagation();refreshOne('move')" title="Odśwież">↻</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-text idle" id="card-move-text">Zacznij nagrywać — AI podpowie co zrobić.</div>
+          </div>
+          <div class="card-footer">
+            <div class="card-footer-hint">Kliknij gdy użyjesz</div>
+            <div class="card-used-count" id="card-move-used"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHORTCUTS -->
+      <div class="shortcuts-hint">
+        <div class="shortcut-item"><span class="kbd">1</span> Żart</div>
+        <div class="shortcut-item"><span class="kbd">2</span> Fakt</div>
+        <div class="shortcut-item"><span class="kbd">3</span> Ruch</div>
+        <div class="shortcut-item"><span class="kbd">R</span> Odśwież</div>
+        <div class="shortcut-item"><span class="kbd">E</span> Eksport</div>
+      </div>
+
+      <!-- NOTES -->
+      <div class="notes-section">
+        <div class="notes-hd">
+          <div class="notes-hd-title">Notatki & Zasady</div>
+          <div class="notes-count" id="notes-count">0</div>
+        </div>
+        <div class="notes-list" id="notes-list">
+          <div style="font-size:11px;color:var(--muted2);text-align:center;padding:6px">Dodaj zasady dla AI</div>
+        </div>
+        <div class="notes-input">
+          <select class="note-select" id="note-type">
+            <option value="rule">📌</option>
+            <option value="correction">⚡</option>
+            <option value="general">📝</option>
+          </select>
+          <input class="note-input" id="note-input" type="text"
+            placeholder="np. nie mów o cenie, więcej pytań..."
+            onkeydown="if(event.key==='Enter')addNote()"/>
+          <button class="note-add" onclick="addNote()">+</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<!-- NOISE LOG -->
+<div class="noise-log" id="noise-log">
+  <div class="noise-log-hd">
+    <div class="noise-log-title">🐛 Filtrowane artefakty (<span id="noise-count">0</span>)</div>
+    <button class="noise-log-close" onclick="toggleNoiseLog()">×</button>
+  </div>
+  <div class="noise-log-scroll" id="noise-log-scroll">
+    <div style="font-size:10px;color:var(--muted2);padding:4px">Brak odfiltrowanych wpisów</div>
+  </div>
+</div>
+
+<!-- EXPORT OVERLAY -->
+<div class="export-overlay" id="export-overlay" onclick="if(event.target===this)closeExport()">
+  <div class="export-box">
+    <div class="export-title">Eksport Sesji</div>
+    <div class="export-area" id="export-area"></div>
+    <div class="export-btns">
+      <button class="btn-sm you" onclick="downloadExport()">⎘ POBIERZ .TXT</button>
+      <button class="btn-sm" onclick="copyExport()">KOPIUJ</button>
+      <button class="btn-sm" onclick="closeExport()" style="margin-left:auto">ZAMKNIJ</button>
+    </div>
+  </div>
+</div>
+
+<div class="err-toast" id="err-toast"></div>
+<div class="ok-toast" id="ok-toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════
+const CFG = {
+  openaiKey: '', anthropicKey: '', name: '', persona: '', lang: 'pl', model: 'claude-sonnet-4-20250514',
+  chunkDur: 7000,
+  autoRefreshEvery: 3,
+  maxCtxMessages: 14,
+
+  // NOISE FILTER — blocklist phrases (exact match after trim/lowercase)
+  NOISE_BLOCKLIST: [
+    'koniec', 'koniec!', '[muzyka]', '[music]', '[applause]', '[oklaski]',
+    'napisy stworzone przez', 'amara.org', 'dziękuję za uwagę',
+    'dziękuje za uwagę', 'do zobaczenia', 'dzięki za oglądanie',
+    'subskrybuj', 'subscribe', 'like i subskrybuj', '[śmiech]', '[laughter]',
+    '♪', '♫', '...', '..', '.', '', ' '
+  ],
+
+  // Min words to not be considered artifact
+  MIN_WORDS_SYS: 3,
+  MIN_WORDS_MIC: 1,
+
+  // If same text appears in last 3 entries = duplicate artifact
+  DEDUP_WINDOW: 3
+};
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+const S = {
+  // audio
+  micOn: false, micRecorder: null, micChunks: [], micStream: null,
+  micAnalyser: null, micFrame: null, micChunkElapsed: 0,
+  sysOn: false, sysRecorder: null, sysChunks: [], sysStream: null,
+  sysAnalyser: null, sysFrame: null, sysChunkElapsed: 0,
+  chunkTimer: null,
+
+  // conversation
+  conversation: [],  // {speaker, text, time, filtered}
+  noiseLog: [],
+  youWords: 0, themWords: 0, noiseCount: 0, chunkCount: 0,
+
+  // coaching
+  cards: { joke: { text:'', used:0, thinking:false }, fact: { text:'', used:0, thinking:false }, move: { text:'', used:0, thinking:false } },
+  coachThinking: false,
+  lastCoachChunk: 0,
+
+  // notes
+  notes: [],
+
+  // timer
+  timerRunning: false, timerSecs: 0, timerInt: null,
+
+  // phase
+  phase: 'waiting',  // waiting / intro / main / close
+  topic: '—',
+
+  VOL: 18
+};
+
+// ═══════════════════════════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════════════════════════
+function launch() {
+  const ok = document.getElementById('cfg-openai').value.trim();
+  const ak = document.getElementById('cfg-anthropic').value.trim();
+  if (!ok.startsWith('sk-')) { showErr('Podaj klucz OpenAI (sk-...)'); return; }
+
+  CFG.openaiKey = ok; CFG.anthropicKey = ak;
+  CFG.name = document.getElementById('cfg-name').value.trim() || 'Ty';
+  CFG.persona = document.getElementById('cfg-persona').value.trim();
+  CFG.lang = document.getElementById('cfg-lang').value.trim() || 'pl';
+  CFG.model = document.getElementById('cfg-model').value;
+
+  document.getElementById('pill-you-name').textContent = CFG.name.toUpperCase();
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  initBars();
+  loadNotes();
+  startTimer();
+}
+
+function goSetup() {
+  if (S.micOn) stopMic();
+  if (S.sysOn) stopSys();
+  document.getElementById('setup').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TIMER & PHASE
+// ═══════════════════════════════════════════════════════════
+function startTimer() {
+  S.timerInt = setInterval(() => {
+    if (!S.timerRunning) return;
+    S.timerSecs++;
+    const h = String(Math.floor(S.timerSecs/3600)).padStart(2,'0');
+    const m = String(Math.floor((S.timerSecs%3600)/60)).padStart(2,'0');
+    const s = String(S.timerSecs%60).padStart(2,'0');
+    const el = document.getElementById('session-time');
+    el.textContent = `${h}:${m}:${s}`;
+    el.classList.toggle('on', S.timerRunning);
+
+    // auto-detect phase based on time
+    if (S.timerSecs < 180) setPhase('intro');
+    else if (S.timerSecs < 3600) setPhase('main');
+    else setPhase('close');
+  }, 1000);
+}
+
+function setPhase(p) {
+  S.phase = p;
+  const el = document.getElementById('phase-badge');
+  const labels = { intro:'INTRO', main:'GŁÓWNA', close:'ZAMKNIĘCIE', waiting:'OCZEKIWANIE' };
+  el.textContent = labels[p] || p;
+  el.className = 'phase-badge ' + p;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  VOLUME BARS INIT
+// ═══════════════════════════════════════════════════════════
+function initBars() {
+  ['mic-bars','sys-bars'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    const cls = idx === 0 ? 'you-bar' : 'them-bar';
+    for (let i = 0; i < S.VOL; i++) {
+      const b = document.createElement('div');
+      b.className = `bar ${cls}`; b.id = `${id}-${i}`; el.appendChild(b);
+    }
+  });
+}
+
+function setVol(prefix, level, cls) {
+  const n = Math.round(level * S.VOL);
+  for (let i = 0; i < S.VOL; i++) {
+    const el = document.getElementById(`${prefix}-bars-${i}`);
+    if (!el) continue;
+    if (i < n) { el.classList.add('on'); el.style.height = (3 + Math.random()*18) + 'px'; }
+    else { el.classList.remove('on'); el.style.height = '3px'; }
+  }
+  // talking indicator
+  const pill = prefix === 'mic-bars' ? 'pill-you' : 'pill-them';
+  const clsOn = prefix === 'mic-bars' ? 'active-you' : 'active-them';
+  document.getElementById(pill).className = 'talk-pill' + (level > 0.15 ? ` ${clsOn}` : '');
+}
+
+function resetVol(prefix) {
+  for (let i = 0; i < S.VOL; i++) {
+    const el = document.getElementById(`${prefix}-bars-${i}`);
+    if (el) { el.classList.remove('on'); el.style.height = '3px'; }
+  }
+  const pill = prefix === 'mic-bars' ? 'pill-you' : 'pill-them';
+  document.getElementById(pill).className = 'talk-pill';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MIC
+// ═══════════════════════════════════════════════════════════
+async function toggleMic() { S.micOn ? stopMic() : await startMic(); }
+
+async function startMic() {
+  try {
+    S.micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch(e) { showErr('Mikrofon: ' + e.message); return; }
+
+  setupAnalyser(S.micStream, 'mic-bars', 'micAnalyser', 'micFrame', 'you-bar');
+
+  S.micRecorder = new MediaRecorder(S.micStream, { mimeType: getBestMime() });
+  S.micChunks = [];
+  S.micRecorder.ondataavailable = e => { if (e.data.size > 0) S.micChunks.push(e.data); };
+  S.micRecorder.onstop = async () => {
+    if (!S.micChunks.length) return;
+    const blob = new Blob(S.micChunks, { type: S.micRecorder.mimeType });
+    S.micChunks = [];
+    await transcribe(blob, 'you');
+  };
+  S.micRecorder.start();
+  S.micOn = true;
+  S.timerRunning = true;
+  document.getElementById('btn-mic').className = 'src-toggle mic on';
+  document.getElementById('mic-status').textContent = 'LIVE';
+  startChunkTimer();
+}
+
+function stopMic() {
+  S.micOn = false;
+  if (S.micRecorder?.state !== 'inactive') S.micRecorder.stop();
+  S.micStream?.getTracks().forEach(t => t.stop()); S.micStream = null;
+  if (S.micFrame) { cancelAnimationFrame(S.micFrame); S.micFrame = null; }
+  resetVol('mic-bars');
+  document.getElementById('btn-mic').className = 'src-toggle mic';
+  document.getElementById('mic-status').textContent = 'OFF';
+  if (!S.sysOn) { S.timerRunning = false; stopChunkTimer(); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SYSTEM AUDIO
+// ═══════════════════════════════════════════════════════════
+async function toggleSys() { S.sysOn ? stopSys() : await startSys(); }
+
+async function startSys() {
+  showOk('Wybierz kartę/okno i zaznacz "Udostępnij dźwięk systemu"');
+  try {
+    S.sysStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true, audio: { echoCancellation: false, noiseSuppression: false }
+    });
+    S.sysStream.getVideoTracks().forEach(t => t.stop());
+    const audioTracks = S.sysStream.getAudioTracks();
+    if (!audioTracks.length) { showErr('Brak dźwięku — zaznacz "Udostępnij dźwięk systemu"'); S.sysStream = null; return; }
+    audioTracks[0].onended = () => stopSys();
+  } catch(e) { if (e.name !== 'NotAllowedError') showErr('System audio: ' + e.message); return; }
+
+  setupAnalyser(S.sysStream, 'sys-bars', 'sysAnalyser', 'sysFrame', 'them-bar');
+
+  S.sysRecorder = new MediaRecorder(S.sysStream, { mimeType: getBestMime() });
+  S.sysChunks = [];
+  S.sysRecorder.ondataavailable = e => { if (e.data.size > 0) S.sysChunks.push(e.data); };
+  S.sysRecorder.onstop = async () => {
+    if (!S.sysChunks.length) return;
+    const blob = new Blob(S.sysChunks, { type: S.sysRecorder.mimeType });
+    S.sysChunks = [];
+    await transcribe(blob, 'them');
+  };
+  S.sysRecorder.start();
+  S.sysOn = true;
+  S.timerRunning = true;
+  document.getElementById('btn-sys').className = 'src-toggle sys on';
+  document.getElementById('sys-status').textContent = 'LIVE';
+  startChunkTimer();
+}
+
+function stopSys() {
+  S.sysOn = false;
+  if (S.sysRecorder?.state !== 'inactive') S.sysRecorder.stop();
+  S.sysStream?.getTracks().forEach(t => t.stop()); S.sysStream = null;
+  if (S.sysFrame) { cancelAnimationFrame(S.sysFrame); S.sysFrame = null; }
+  resetVol('sys-bars');
+  document.getElementById('btn-sys').className = 'src-toggle sys';
+  document.getElementById('sys-status').textContent = 'OFF';
+  if (!S.micOn) { S.timerRunning = false; stopChunkTimer(); }
+}
+
+function setupAnalyser(stream, barsId, analyserKey, frameKey, barCls) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  S[analyserKey] = ctx.createAnalyser(); S[analyserKey].fftSize = 256;
+  ctx.createMediaStreamSource(stream).connect(S[analyserKey]);
+  const arr = new Uint8Array(S[analyserKey].frequencyBinCount);
+  const prefix = barsId.replace('-bars','').replace('mic','mic').replace('sys','sys');
+  (function draw() {
+    S[frameKey] = requestAnimationFrame(draw);
+    S[analyserKey].getByteFrequencyData(arr);
+    setVol(barsId, arr.reduce((a,b)=>a+b,0)/arr.length/128, barCls);
+  })();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHUNK TIMER
+// ═══════════════════════════════════════════════════════════
+function startChunkTimer() {
+  if (S.chunkTimer) return;
+  let elapsed = 0;
+  S.chunkTimer = setInterval(() => {
+    elapsed += 300;
+    const pct = Math.min(elapsed / CFG.chunkDur * 100, 100);
+    if (S.micOn) {
+      document.getElementById('chunk-fill-mic').style.width = pct + '%';
+      document.getElementById('chunk-mic-lbl').textContent = `MIC ${(elapsed/1000).toFixed(1)}s`;
+    }
+    if (S.sysOn) {
+      document.getElementById('chunk-fill-sys').style.width = pct + '%';
+      document.getElementById('chunk-sys-lbl').textContent = `SYS ${(elapsed/1000).toFixed(1)}s`;
+    }
+    if (elapsed >= CFG.chunkDur) {
+      elapsed = 0;
+      document.getElementById('chunk-fill-mic').style.width = '0%';
+      document.getElementById('chunk-fill-sys').style.width = '0%';
+      if (S.micOn && S.micRecorder?.state === 'recording') {
+        S.micRecorder.stop();
+        setTimeout(() => { if (S.micOn) { S.micChunks=[]; S.micRecorder.start(); } }, 80);
+      }
+      if (S.sysOn && S.sysRecorder?.state === 'recording') {
+        S.sysRecorder.stop();
+        setTimeout(() => { if (S.sysOn) { S.sysChunks=[]; S.sysRecorder.start(); } }, 80);
+      }
+    }
+  }, 300);
+}
+
+function stopChunkTimer() {
+  if (S.chunkTimer) { clearInterval(S.chunkTimer); S.chunkTimer = null; }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WHISPER + NOISE FILTER
+// ═══════════════════════════════════════════════════════════
+async function transcribe(blob, speaker) {
+  if (blob.size < 500) return;
+  const fd = new FormData();
+  fd.append('file', blob, 'audio.webm');
+  fd.append('model', 'whisper-1');
+  fd.append('language', CFG.lang);
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST', headers: { 'Authorization': `Bearer ${CFG.openaiKey}` }, body: fd
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const raw = data.text?.trim() || '';
+    if (!raw) return;
+
+    const filterResult = noiseFilter(raw, speaker);
+    if (filterResult.filtered) {
+      addNoise(speaker, raw, filterResult.reason);
+      return;
+    }
+
+    S.chunkCount++;
+    addMessage(speaker, raw);
+
+    // auto-coach
+    if (S.chunkCount - S.lastCoachChunk >= CFG.autoRefreshEvery) {
+      S.lastCoachChunk = S.chunkCount;
+      refreshAllCards();
+    }
+
+    // detect topic every 6 chunks
+    if (S.chunkCount % 6 === 0 && CFG.anthropicKey?.startsWith('sk-ant-')) {
+      detectTopic();
+    }
+
+  } catch(e) { /* silent */ }
+}
+
+// ── NOISE FILTER ─────────────────────────────────────────────
+function noiseFilter(text, speaker) {
+  const lower = text.toLowerCase().trim();
+  const words = lower.split(/\s+/).filter(Boolean);
+
+  // 1. Blocklist exact match
+  if (CFG.NOISE_BLOCKLIST.some(b => lower === b || lower.startsWith(b))) {
+    return { filtered: true, reason: 'blocklist' };
+  }
+
+  // 2. Contains blocklist keyword
+  const blockWords = ['amara.org', 'napisy stworzone', 'subskrybuj', 'subscribe'];
+  if (blockWords.some(b => lower.includes(b))) {
+    return { filtered: true, reason: 'keyword' };
+  }
+
+  // 3. Too short (system audio only)
+  if (speaker === 'them' && words.length < CFG.MIN_WORDS_SYS) {
+    return { filtered: true, reason: 'too_short' };
+  }
+
+  // 4. Duplicate — same text appeared recently
+  const recent = S.conversation.slice(-CFG.DEDUP_WINDOW).map(m => m.text.toLowerCase().trim());
+  if (recent.includes(lower)) {
+    return { filtered: true, reason: 'duplicate' };
+  }
+
+  // 5. All caps + exclamation (subtitle artifact like "KONIEC!")
+  if (/^[A-ZĄĆĘŁŃÓŚŹŻ\s!]+$/.test(text) && text.includes('!') && words.length <= 3) {
+    return { filtered: true, reason: 'subtitle_caps' };
+  }
+
+  return { filtered: false };
+}
+
+function addNoise(speaker, text, reason) {
+  S.noiseCount++;
+  S.noiseLog.push({ speaker, text, reason, time: now() });
+  document.getElementById('stat-noise').textContent = S.noiseCount;
+  document.getElementById('noise-count').textContent = S.noiseLog.length;
+
+  const scroll = document.getElementById('noise-log-scroll');
+  if (scroll.querySelector('[data-empty]')) scroll.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'noise-row';
+  row.innerHTML = `<span>[${reason}]</span>${speaker.toUpperCase()}: ${esc(text)}`;
+  scroll.appendChild(row);
+  if (scroll.children.length > 100) scroll.removeChild(scroll.firstChild);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CONVERSATION UI
+// ═══════════════════════════════════════════════════════════
+function addMessage(speaker, text) {
+  document.getElementById('conv-empty')?.remove();
+  const entry = { speaker, text, time: now() };
+  S.conversation.push(entry);
+  S.conversation = S.conversation.slice(-200);
+
+  if (speaker === 'you') S.youWords += text.split(/\s+/).filter(Boolean).length;
+  else S.themWords += text.split(/\s+/).filter(Boolean).length;
+
+  document.getElementById('stat-you-words').textContent = S.youWords;
+  document.getElementById('stat-them-words').textContent = S.themWords;
+
+  const scroll = document.getElementById('conv-scroll');
+  const el = document.createElement('div');
+  el.className = `msg ${speaker}`;
+  const label = speaker === 'you' ? (CFG.name || 'TY') : 'ROZMÓWCA';
+  el.innerHTML = `
+    <div class="msg-meta">
+      <div class="msg-speaker">${label}</div>
+      <div class="msg-time">${entry.time}</div>
+    </div>
+    <div class="msg-bubble">${esc(text)}</div>`;
+  scroll.appendChild(el);
+  scroll.scrollTop = scroll.scrollHeight;
+  while (scroll.children.length > 200) scroll.removeChild(scroll.firstChild);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TOPIC DETECTION
+// ═══════════════════════════════════════════════════════════
+async function detectTopic() {
+  if (!CFG.anthropicKey?.startsWith('sk-ant-')) return;
+  const recent = getRecentCtx(6);
+  if (!recent) return;
+  try {
+    const res = await claudeCall(
+      'Jesteś analizatorem rozmów. Odpowiadasz TYLKO jednym zdaniem (max 8 słów) opisującym główny temat rozmowy.',
+      `O czym jest ta rozmowa?\n${recent}`
+    );
+    if (res) {
+      S.topic = res;
+      document.getElementById('topbar-topic').innerHTML = `Temat: <strong>${esc(res)}</strong>`;
+    }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════
+//  COACHING CARDS
+// ═══════════════════════════════════════════════════════════
+async function refreshAllCards() {
+  await Promise.all(['joke','fact','move'].map(t => refreshOne(t)));
+}
+
+async function refreshOne(type) {
+  if (!CFG.anthropicKey?.startsWith('sk-ant-')) return;
+  if (S.cards[type].thinking || S.coachThinking) return;
+
+  S.cards[type].thinking = true;
+  S.coachThinking = true;
+  document.getElementById('coach-thinking').classList.add('on');
+
+  const ctx = getRecentCtx(CFG.maxCtxMessages);
+  const notes = buildNotesCtx();
+  const phase = S.phase;
+
+  const sys = `Jesteś AI Coachem dla ${CFG.name || 'użytkownika'} podczas rozmowy.
+${CFG.persona ? `Persona: ${CFG.persona}.` : ''}
+Faza rozmowy: ${phase}.
+${notes}
+Piszesz po polsku. Odpowiedź TYLKO gotową podpowiedzią (max 2 zdania), bez wstępu.`;
+
+  const prompts = {
+    joke: `Na podstawie rozmowy — podaj JEDEN gotowy żart lub zabawny komentarz który "${CFG.name || 'TY'}" może teraz powiedzieć. Musi pasować do tematu.`,
+    fact: `Na podstawie tematu rozmowy — podaj JEDNĄ konkretną ciekawostkę lub fakt który "${CFG.name || 'TY'}" może teraz wtrącić żeby zaintrygować rozmówcę.`,
+    move: `Na podstawie przebiegu rozmowy — powiedz co "${CFG.name || 'TY'}" powinien teraz zrobić lub powiedzieć. Faza: ${phase}. Bądź konkretny.`
+  };
+
+  try {
+    const result = await claudeCall(sys, `${prompts[type]}\n\nRozmowa:\n${ctx || '(brak jeszcze transkryptu — sugeruj ogólnie)'}`);
+    if (result) {
+      S.cards[type].text = result;
+      const textEl = document.getElementById(`card-${type}-text`);
+      const typeEl = document.getElementById(`card-${type}-type`);
+      const cardEl = document.getElementById(`card-${type}`);
+      textEl.className = 'card-text';
+      textEl.textContent = result;
+      typeEl.className = `card-type ${type}`;
+      cardEl.className = `coach-card glow-${type}`;
+    }
+  } catch(e) {
+    document.getElementById(`card-${type}-text`).textContent = 'Błąd — spróbuj ↻';
+  } finally {
+    S.cards[type].thinking = false;
+    S.coachThinking = false;
+    document.getElementById('coach-thinking').classList.remove('on');
+  }
+}
+
+function useCard(type) {
+  S.cards[type].used++;
+  document.getElementById(`card-${type}`).className = 'coach-card';
+  document.getElementById(`card-${type}-type`).className = 'card-type idle';
+  document.getElementById(`card-${type}-used`).textContent = S.cards[type].used > 0 ? `użyto ${S.cards[type].used}×` : '';
+  setTimeout(() => refreshOne(type), 500);
+}
+
+function getRecentCtx(n) {
+  return S.conversation.slice(-n)
+    .map(m => `${m.speaker === 'you' ? (CFG.name||'TY') : 'ROZMÓWCA'}: ${m.text}`)
+    .join('\n');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NOTES
+// ═══════════════════════════════════════════════════════════
+function addNote() {
+  const input = document.getElementById('note-input');
+  const type = document.getElementById('note-type').value;
+  const text = input.value.trim();
+  if (!text) return;
+  S.notes.unshift({ id: Date.now(), type, text });
+  saveNotes();
+  renderNotes();
+  input.value = '';
+  if (S.conversation.length) setTimeout(() => refreshAllCards(), 200);
+}
+
+function removeNote(id) {
+  S.notes = S.notes.filter(n => n.id !== id);
+  saveNotes();
+  renderNotes();
+}
+
+function renderNotes() {
+  const list = document.getElementById('notes-list');
+  document.getElementById('notes-count').textContent = S.notes.length;
+  if (!S.notes.length) {
+    list.innerHTML = `<div style="font-size:11px;color:var(--muted2);text-align:center;padding:6px">Dodaj zasady dla AI</div>`;
+    return;
+  }
+  const icons = { rule:'📌', correction:'⚡', general:'📝' };
+  list.innerHTML = S.notes.map(n => `
+    <div class="note-row ${n.type}">
+      <div class="note-icon">${icons[n.type]||'📝'}</div>
+      <div class="note-text">${esc(n.text)}</div>
+      <button class="note-del" onclick="removeNote(${n.id})">×</button>
+    </div>`).join('');
+}
+
+function buildNotesCtx() {
+  if (!S.notes.length) return '';
+  return 'ZASADY (respektuj bezwzględnie): ' + S.notes.map(n => n.text).join(' | ');
+}
+
+function saveNotes() {
+  try { localStorage.setItem(`neotalk_conv_notes_${CFG.name}`, JSON.stringify(S.notes)); } catch(e) {}
+}
+
+function loadNotes() {
+  try {
+    const saved = localStorage.getItem(`neotalk_conv_notes_${CFG.name}`);
+    if (saved) S.notes = JSON.parse(saved);
+    renderNotes();
+  } catch(e) { renderNotes(); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════════════════════
+function openExport() {
+  const header = `NeoTalk — Sesja konwersacji
+Użytkownik: ${CFG.name}
+Data: ${new Date().toLocaleString('pl-PL')}
+Czas sesji: ${document.getElementById('session-time').textContent}
+Temat: ${S.topic}
+${'─'.repeat(50)}\n\n`;
+
+  const conv = S.conversation.map(m =>
+    `[${m.time}] ${m.speaker === 'you' ? (CFG.name||'TY') : 'ROZMÓWCA'}: ${m.text}`
+  ).join('\n');
+
+  const notes = S.notes.length ? `\n\n${'─'.repeat(50)}\nNOTATKI:\n` + S.notes.map(n => `• ${n.text}`).join('\n') : '';
+  const stats = `\n\n${'─'.repeat(50)}\nSTATYSTYKI:\nSłowa TY: ${S.youWords}\nSłowa ROZMÓWCA: ${S.themWords}\nOdfiltrowane artefakty: ${S.noiseCount}`;
+
+  const full = header + conv + notes + stats;
+  document.getElementById('export-area').textContent = full;
+  document.getElementById('export-overlay').classList.add('open');
+}
+
+function closeExport() { document.getElementById('export-overlay').classList.remove('open'); }
+
+function downloadExport() {
+  const text = document.getElementById('export-area').textContent;
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = `neotalk-sesja-${Date.now()}.txt`; a.click();
+  URL.revokeObjectURL(url);
+  showOk('Pobrano!');
+}
+
+function copyExport() {
+  navigator.clipboard.writeText(document.getElementById('export-area').textContent)
+    .then(() => showOk('Skopiowano!')).catch(() => showErr('Błąd kopiowania'));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NOISE LOG
+// ═══════════════════════════════════════════════════════════
+function toggleNoiseLog() {
+  document.getElementById('noise-log').classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CLAUDE API
+// ═══════════════════════════════════════════════════════════
+async function claudeCall(system, user, maxTokens = 180) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': CFG.anthropicKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: CFG.model, max_tokens: maxTokens, system,
+      messages: [{ role: 'user', content: user }]
+    })
+  });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+  return (await res.json()).content?.[0]?.text?.trim() || '';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (document.getElementById('app').style.display === 'none') return;
+  if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+  if (e.key === '1') useCard('joke');
+  if (e.key === '2') useCard('fact');
+  if (e.key === '3') useCard('move');
+  if (e.key === 'r' || e.key === 'R') refreshAllCards();
+  if (e.key === 'e' || e.key === 'E') openExport();
+});
+
+// ═══════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════
+function getBestMime() {
+  for (const t of ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'])
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+
+function now() {
+  return new Date().toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+function esc(t) {
+  return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showErr(msg) {
+  const t = document.getElementById('err-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4500);
+}
+
+function showOk(msg) {
+  const t = document.getElementById('ok-toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+{
+  "company": "AiDLER",
+  "currency": "EUR",
+  "market": "DACH",
+  "last_updated": "2026-04-06",
+  "services": {
+    "software_development": {
+      "name": "Software Development",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_monthly": 1500,
+          "price_project": 4500,
+          "hours_included": 20,
+          "description": "Kleine Webanwendungen, Landing Pages, einfache Tools",
+          "deliverables": ["1 Web-App / Tool", "Basis-Backend", "Deployment", "2 Revisionen", "30 Tage Support"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_monthly": 3500,
+          "price_project": 12000,
+          "hours_included": 50,
+          "description": "Komplexe Webanwendungen, APIs, Dashboards",
+          "deliverables": ["Custom Web-App", "REST API", "Auth-System", "CI/CD Pipeline", "60 Tage Support", "5 Revisionen"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_monthly": 7500,
+          "price_project": 28000,
+          "hours_included": 120,
+          "description": "Enterprise-Plattformen, Microservices, Team-Augmentation",
+          "deliverables": ["Full-Stack Plattform", "Microservices Architektur", "Load Balancing", "QA Testing", "90 Tage Support", "Dedizierter Tech Lead"]
+        }
+      }
+    },
+    "cloud_architecture": {
+      "name": "Cloud Architecture",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_project": 2500,
+          "price_monthly": 800,
+          "description": "Cloud-Einrichtung für kleine Unternehmen (AWS/GCP/Azure basics)",
+          "deliverables": ["Cloud Account Setup", "Basis-Infrastruktur", "S3 / Storage", "Dokumentation", "1 Monat Monitoring"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_project": 8000,
+          "price_monthly": 2200,
+          "description": "Skalierbare Cloud-Architektur mit Automatisierung",
+          "deliverables": ["Multi-Tier Architektur", "Auto-Scaling", "Backup & Recovery", "Cost Optimization", "3 Monate Monitoring"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_project": 20000,
+          "price_monthly": 5000,
+          "description": "Enterprise Cloud Migration & Multi-Cloud Strategy",
+          "deliverables": ["Cloud Migration", "Multi-Cloud Setup", "Security Hardening", "Compliance (DSGVO)", "Dedicated Cloud Engineer", "SLA 99.9%"]
+        }
+      }
+    },
+    "database_engineering": {
+      "name": "Database Engineering",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_project": 1800,
+          "price_monthly": 600,
+          "description": "Datenbankdesign und -optimierung für kleine Systeme",
+          "deliverables": ["DB Schema Design", "Basis-Optimierung", "Backup Setup", "Dokumentation"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_project": 5500,
+          "price_monthly": 1500,
+          "description": "Performance-Optimierung, Migration, Data Modeling",
+          "deliverables": ["Performance Tuning", "DB Migration", "Query Optimierung", "Monitoring Setup", "60 Tage Support"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_project": 14000,
+          "price_monthly": 3500,
+          "description": "Enterprise Data Architecture, Sharding, High Availability",
+          "deliverables": ["Data Architecture Design", "Sharding / Clustering", "High Availability Setup", "Data Warehouse", "Dedicated DBA"]
+        }
+      }
+    },
+    "devops": {
+      "name": "DevOps & Automation",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_project": 2000,
+          "price_monthly": 700,
+          "description": "CI/CD Pipeline Setup, grundlegende Automatisierung",
+          "deliverables": ["CI/CD Pipeline", "GitHub Actions / GitLab CI", "Basic Monitoring", "Deployment Automatisierung"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_project": 6500,
+          "price_monthly": 1800,
+          "description": "Container-Orchestrierung, IaC, vollständige Automatisierung",
+          "deliverables": ["Docker / Kubernetes", "Terraform / IaC", "Full CI/CD", "Alert System", "60 Tage Support"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_project": 18000,
+          "price_monthly": 4500,
+          "description": "DevSecOps, Platform Engineering, SRE",
+          "deliverables": ["DevSecOps Pipeline", "Platform Engineering", "SRE Practices", "Incident Management", "Dedicated DevOps Engineer"]
+        }
+      }
+    },
+    "it_consulting": {
+      "name": "IT Consulting",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_project": 1500,
+          "price_monthly": 500,
+          "description": "IT-Strategie Workshop, Technologie-Beratung für KMU",
+          "deliverables": ["2h Workshop", "Tech Stack Empfehlung", "Schriftlicher Report", "1 Follow-Up Call"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_project": 4500,
+          "price_monthly": 1200,
+          "description": "IT-Strategieplanung, Vendor Selection, Roadmap",
+          "deliverables": ["IT Audit", "Strategische Roadmap", "Vendor Analyse", "3 Monate Advisory", "Monatliche Reviews"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_project": 12000,
+          "price_monthly": 3000,
+          "description": "Fractional CTO, IT Transformation, langfristige Partnerschaft",
+          "deliverables": ["Fractional CTO Service", "IT Transformation Plan", "Team Building Support", "Quartals-Reviews", "Dedizierter Ansprechpartner"]
+        }
+      }
+    },
+    "it_training": {
+      "name": "IT Schulungen",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_project": 800,
+          "price_monthly": null,
+          "description": "Halbtages-Workshop für 1-5 Personen (online oder vor Ort)",
+          "deliverables": ["4h Workshop", "Schulungsmaterial (PDF)", "Zertifikat", "1 Follow-Up Q&A"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_project": 2500,
+          "price_monthly": null,
+          "description": "2-Tages Intensivkurs, maßgeschneidert für Ihr Team",
+          "deliverables": ["16h Training", "Custom Curriculum", "Hands-On Labs", "Zertifikate", "30 Tage Support"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_project": 7500,
+          "price_monthly": 1500,
+          "description": "Ongoing Training Programme, Custom Learning Path",
+          "deliverables": ["Custom Learning Path", "Monatliche Sessions", "LMS Zugang", "Fortschritts-Tracking", "Team Lead Coaching"]
+        }
+      }
+    },
+    "digitale_transformation": {
+      "name": "Digitale Transformation",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_project": 3500,
+          "price_monthly": 900,
+          "description": "Digitalisierung einzelner Prozesse, Tool-Integration",
+          "deliverables": ["Prozess-Analyse", "Tool-Auswahl", "1 Prozess digitalisiert", "Mitarbeiter-Einführung", "30 Tage Support"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_project": 10000,
+          "price_monthly": 2500,
+          "description": "Abteilungsweite Digitalisierung, Workflow-Automatisierung",
+          "deliverables": ["Vollständiges Digital Audit", "3-5 Prozesse digitalisiert", "Automatisierung", "Change Management", "3 Monate Begleitung"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_project": 25000,
+          "price_monthly": 6000,
+          "description": "Unternehmensweite digitale Transformation",
+          "deliverables": ["Digital Transformation Strategie", "Vollständige Implementierung", "ERP / CRM Integration", "Team Training", "12 Monate Partnerschaft"]
+        }
+      }
+    },
+    "digital_marketing": {
+      "name": "Digital Marketing",
+      "packages": {
+        "starter": {
+          "name": "Starter",
+          "price_monthly": 800,
+          "price_project": 2000,
+          "description": "Social Media Setup, SEO-Basis, Google My Business",
+          "deliverables": ["Social Media Profile", "SEO Basis-Optimierung", "Google My Business", "Content Plan (1 Monat)", "Monatlicher Report"]
+        },
+        "growth": {
+          "name": "Growth",
+          "price_monthly": 2200,
+          "price_project": 5500,
+          "description": "Full-Service Digital Marketing, SEO/SEA, Content",
+          "deliverables": ["SEO + SEA Kampagnen", "Content Creation (8 Posts/Monat)", "Email Marketing", "Landing Pages", "Wöchentliche Reports"]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "price_monthly": 5500,
+          "price_project": 15000,
+          "description": "360° Marketing, Performance Marketing, Brand Building",
+          "deliverables": ["360° Marketing Strategie", "Performance Kampagnen", "Brand Identity", "Marketing Automation", "Dedizierter Account Manager"]
+        }
+      }
+    }
+  }
+}

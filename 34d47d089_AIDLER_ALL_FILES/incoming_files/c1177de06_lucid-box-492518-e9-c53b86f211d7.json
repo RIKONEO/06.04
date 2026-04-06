@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "lucid-box-492518-e9",
+  "private_key_id": "c53b86f211d7ae6553cce2db870d416e346d091d",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQC1M517mKqOgjcW\nHZP71AJDJoOg9XyGZ+lahEcsIlX91uMuVMe1YdHfO29my18JP1G88LxGDF6hbS5l\nSJohdR0ZNPCg7vhwsmOdm+J6LN6f2C5/dBU9DI2Y4hg5acch6S8UGv+p4r7MIIse\nBmJ/nfmA11tHmOFtmPedHI+ELV/laui6LKE7sgQHVMyBTCel9fjTPc7pJDaDnD+a\nfLRkfD8GsWIxGc5G01AgqIitQjQKV4mtoQ2pmvZxiqarhEH1n0D23bRkFqoj0ybW\nZactXIZXXgdLMzGJa5jqGRpT14rm5ASIte7ohJucPs1WejXOFC/7Ia2cBhUt8wqd\nZpKFsfqHAgMBAAECggEAG588+tIAm0LBr6Rd96iPmQ7uR9jEMnT1VJq6LWx6hqco\nRdrKAB4ORnpNTB06ZTLQJ1OHT8z46/YJzt9svNGZLaDYAaBhd5nUp6T+DDkkzWHA\nt3se9bR2gqoMnqE/qC1fbjAuGFv7+9Vbf6iM1qlilxUSfBfpCAemehPC05ewePc7\nwiLipemleqa3oKoTaVkHOXLGePmQfYWb4cqHt191tO31vbekXeVd0Qz9FYuSMr3+\nuSzPmmzg4HmoNoyT/10sb0Q5zWlld4FNP7MuixDcg8bAuPvtn4NOInA1XY6DjB+e\nf004vNF238HmwlVH7WxazCTVLyUVldgUW3FWS4aDqQKBgQDfar0lSA1cK6WWtuZt\n/tUqbDtMj/k/hAXHKYdGfXW7FGBaXllV0iCijoQMgnsAxPHSpgQz3cGpWIYDhMbO\nUfca+q3K3ENLcqekiSOWLImc0iTukU8/60D6N+X1rXIPzGrU7+Mw4uSEhGN9onP+\nDNQAcK62QAeki0pnns1RWr7YJQKBgQDPoMTjdsHxfNEE5bZhqeJlMSNT9yBjEHsB\n6Gtby/g/uTLr3clKtdwsAFeyawubn8vrlO/LmBdu+SCRWGosnhD1d1TYJADogS5B\n1G9OE+mZ0c8Be5AVgcAdhQgXDJuxEebjAa2t5ykunG2MFhSp2jx25s074Wx6yw1N\nfzVrK5hiOwKBgQClXj9kogFpkND/TqAfGLm1rejykbq+3bzdHwsHDQQglkN/gEiF\nsoP/bpelHstm1V/dOI7xyRl4fJKtdhElVBwgdx4+gmy5IsOdkPirRooRbqZxg1Ly\nj/JHgyqOf3Rm5zrIJEu4uqjEwa1Wp/FNQTeGn+Fh+uDtVUCclDmLFy0dlQKBgQCc\nbASpUakfo+ddByr2PSThE7oH4iC2QY5Ki62GRQ7MA1zHshmafZRYWhG3y0m9fxAE\ndfqKqhTNeEb++VtULemc5MA47jb484nD8qXAbuQJDLYl6c9NRKlWFAlaRBdvuYr2\n7ybH42V1RkiJx4DdzhrLgWqReG1fvWZSQkoeaYOuTQKBgQCJ1qBeMBJpF9w5k+ZG\nXir8lj3jCJfM8D+YOlifmokjQ7e7nXPb9/iXB9222f54Fdx7iqcxiUDHUm6iOQqp\nsyt+U+X8ENn6ZNy9TnLdictUNLd5mJpf1sUpRNH60wrw3/YQBalUhaW4DAe5KvaF\nneYbqB7cfTIzC+/322i0TfKfwg==\n-----END PRIVATE KEY-----\n",
+  "client_email": "neovision@lucid-box-492518-e9.iam.gserviceaccount.com",
+  "client_id": "105013832034930190437",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/neovision%40lucid-box-492518-e9.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

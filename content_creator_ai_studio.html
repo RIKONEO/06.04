@@ -1,0 +1,538 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary)}
+.app{padding:1.5rem 0;max-width:820px}
+.top-nav{display:flex;align-items:center;gap:0;margin-bottom:1.5rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-secondary)}
+.nav-step{flex:1;padding:10px 8px;text-align:center;font-size:12px;font-weight:500;color:var(--color-text-tertiary);cursor:pointer;border-right:0.5px solid var(--color-border-tertiary);transition:all .15s;position:relative}
+.nav-step:last-child{border-right:none}
+.nav-step.active{background:var(--color-background-primary);color:var(--color-text-primary)}
+.nav-step.done{color:var(--color-text-secondary)}
+.nav-step .step-num{display:block;font-size:10px;font-weight:400;color:var(--color-text-tertiary);margin-bottom:2px}
+.nav-step.active .step-num{color:var(--color-text-secondary)}
+.page{display:none}.page.active{display:block}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.lbl{font-size:11px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+input[type=text],textarea,select{width:100%;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:9px 12px;font-size:13px;font-family:var(--font-sans);background:var(--color-background-primary);color:var(--color-text-primary);resize:none}
+input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--color-border-primary)}
+.btn{border-radius:var(--border-radius-md);padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-primary)}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-primary{background:var(--color-text-primary);color:var(--color-background-primary);border:none;width:100%;margin-top:10px}
+.btn-primary:hover{opacity:.85}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.tab-row{display:flex;gap:4px;margin-bottom:12px}
+.tab{padding:5px 12px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;border:0.5px solid var(--color-border-tertiary);background:transparent;color:var(--color-text-secondary)}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-secondary);font-weight:500}
+.prog-wrap{height:3px;background:var(--color-background-secondary);border-radius:99px;overflow:hidden;margin:8px 0}
+.prog-fill{height:100%;width:0%;background:var(--color-text-primary);border-radius:99px;transition:width .4s ease}
+.status{font-size:12px;color:var(--color-text-secondary);margin-bottom:8px}
+.persona-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.p-block{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem}
+.p-block-title{font-size:10px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.p-block-body{font-size:13px;line-height:1.6;color:var(--color-text-primary)}
+.p-block.full{grid-column:1/-1}
+.tag-wrap{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.tag{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary)}
+.score-bar-wrap{margin-top:6px}
+.score-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:12px;color:var(--color-text-secondary)}
+.score-track{flex:1;height:4px;background:var(--color-background-primary);border-radius:99px;overflow:hidden}
+.score-fill{height:100%;background:var(--color-text-primary);border-radius:99px;transition:width .6s ease}
+.analyses-list{margin-bottom:10px}
+.analysis-chip{display:inline-flex;align-items:center;gap:6px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:4px 10px;font-size:12px;margin:3px;color:var(--color-text-secondary)}
+.analysis-chip .rm{cursor:pointer;color:var(--color-text-tertiary);font-size:14px;line-height:1}
+.script-tabs{display:flex;gap:4px;margin-bottom:12px}
+.script-section{margin-bottom:16px}
+.script-section-title{font-size:11px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.hook-box{background:var(--color-background-secondary);border-left:2px solid var(--color-text-primary);border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;padding:.75rem 1rem;font-size:13px;line-height:1.7;white-space:pre-wrap}
+.act-item{display:flex;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.act-item:last-child{border-bottom:none}
+.act-num{font-size:10px;font-weight:500;color:var(--color-text-tertiary);min-width:36px;padding-top:2px;text-transform:uppercase}
+.act-body{font-size:13px;line-height:1.6}
+.act-title{font-weight:500;margin-bottom:2px}
+.act-desc{color:var(--color-text-secondary)}
+.dialog-box{font-size:13px;line-height:1.8;white-space:pre-wrap;color:var(--color-text-primary)}
+.cta-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;font-size:13px;line-height:1.7;white-space:pre-wrap}
+.ab-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ab-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.75rem 1rem}
+.ab-label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.ab-label.a{color:var(--color-text-info)}
+.ab-label.b{color:var(--color-text-warning)}
+.copy-btn{font-size:11px;color:var(--color-text-tertiary);cursor:pointer;border:none;background:none;padding:2px 6px;border-radius:4px;float:right}
+.copy-btn:hover{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.empty-state{text-align:center;padding:2rem;color:var(--color-text-tertiary);font-size:13px}
+.topic-chip{display:inline-flex;align-items:center;gap:4px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:5px 12px;font-size:12px;margin:3px;cursor:pointer;color:var(--color-text-secondary);transition:all .15s}
+.topic-chip:hover{border-color:var(--color-border-primary);color:var(--color-text-primary)}
+.topic-chip.sel{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+.platform-row{display:flex;gap:5px;flex-wrap:wrap}
+.platform-btn{padding:5px 11px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;border:0.5px solid var(--color-border-tertiary);background:transparent;color:var(--color-text-secondary)}
+.platform-btn.sel{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-secondary);font-weight:500}
+.conf-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.conf-row label{font-size:12px;color:var(--color-text-secondary);min-width:90px}
+.conf-row input[type=range]{flex:1}
+.conf-row span{font-size:12px;font-weight:500;min-width:28px;text-align:right}
+@media(max-width:520px){.persona-grid,.ab-cols{grid-template-columns:1fr}.p-block.full{grid-column:1}}
+</style>
+
+<div class="app">
+<div class="top-nav">
+  <div class="nav-step active" id="nav-1" onclick="goPage(1)"><span class="step-num">01</span>Analiza</div>
+  <div class="nav-step" id="nav-2" onclick="goPage(2)"><span class="step-num">02</span>Persona AI</div>
+  <div class="nav-step" id="nav-3" onclick="goPage(3)"><span class="step-num">03</span>Scenariusz</div>
+</div>
+
+<!-- PAGE 1: ANALIZA -->
+<div class="page active" id="page-1">
+  <div class="card">
+    <div class="lbl">źródło contentu</div>
+    <div class="tab-row">
+      <button class="tab active" onclick="switchTab(this,'url')">Link YT/VOD</button>
+      <button class="tab" onclick="switchTab(this,'transcript')">Transkrypt</button>
+    </div>
+    <div id="panel-url"><input type="text" id="url-input" placeholder="https://youtube.com/watch?v=..."/></div>
+    <div id="panel-transcript" style="display:none"><textarea id="transcript-input" rows="5" placeholder="Wklej transkrypt lub opis odcinka..."></textarea></div>
+    <div style="margin-top:12px">
+      <div class="lbl">platforma</div>
+      <div class="platform-row" id="plat-row-1">
+        <button class="platform-btn sel" onclick="selPlat(this,'TikTok')">TikTok</button>
+        <button class="platform-btn" onclick="selPlat(this,'YouTube')">YouTube</button>
+        <button class="platform-btn" onclick="selPlat(this,'Instagram')">Instagram</button>
+        <button class="platform-btn" onclick="selPlat(this,'Twitter/X')">Twitter/X</button>
+        <button class="platform-btn" onclick="selPlat(this,'LinkedIn')">LinkedIn</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btn-analyze" onclick="runAnalysis()">Analizuj content ↗</button>
+    <div class="prog-wrap" id="prog1" style="display:none"><div class="prog-fill" id="fill1"></div></div>
+    <div class="status" id="status1"></div>
+  </div>
+
+  <div id="analyses-done" style="display:none">
+    <div class="lbl">Zebrane analizy (karmią personę)</div>
+    <div id="chips-wrap" class="analyses-list"></div>
+    <button class="btn" style="width:100%;margin-top:6px" onclick="goPage(2)">Przejdź do persony →</button>
+  </div>
+</div>
+
+<!-- PAGE 2: PERSONA -->
+<div class="page" id="page-2">
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="lbl" style="margin:0">persona creatora</div>
+      <button class="btn" style="font-size:12px;padding:5px 12px" onclick="buildPersona()">Odśwież personę ↗</button>
+    </div>
+    <div class="prog-wrap" id="prog2" style="display:none"><div class="prog-fill" id="fill2"></div></div>
+    <div class="status" id="status2"></div>
+    <div id="persona-output">
+      <div class="empty-state">Dodaj min. 1 analizę na stronie "Analiza", potem wygeneruj personę.</div>
+    </div>
+  </div>
+  <button class="btn btn-primary" style="margin-top:4px" onclick="goPage(3)">Generuj scenariusz →</button>
+</div>
+
+<!-- PAGE 3: SCENARIUSZ -->
+<div class="page" id="page-3">
+  <div class="card">
+    <div class="lbl">konfiguracja scenariusza</div>
+
+    <div style="margin-bottom:10px">
+      <div class="lbl" style="margin-bottom:6px">temat (wybierz z sugestii lub wpisz własny)</div>
+      <div id="topic-chips" style="margin-bottom:8px"></div>
+      <input type="text" id="custom-topic" placeholder="lub wpisz własny temat..."/>
+    </div>
+
+    <div style="margin-bottom:10px">
+      <div class="lbl">platforma docelowa</div>
+      <div class="platform-row" id="plat-row-3">
+        <button class="platform-btn sel" onclick="selPlat3(this,'TikTok')">TikTok</button>
+        <button class="platform-btn" onclick="selPlat3(this,'YouTube')">YouTube</button>
+        <button class="platform-btn" onclick="selPlat3(this,'Instagram')">Instagram</button>
+        <button class="platform-btn" onclick="selPlat3(this,'Twitter/X')">Twitter/X</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:10px">
+      <div class="lbl">styl i długość</div>
+      <div class="conf-row"><label>Długość (min)</label><input type="range" min="1" max="30" value="5" step="1" oninput="this.nextElementSibling.textContent=this.value+'m'"/><span>5m</span></div>
+      <div class="conf-row"><label>Energia</label><input type="range" min="1" max="10" value="7" step="1" oninput="this.nextElementSibling.textContent=this.value+'/10'"/><span>7/10</span></div>
+      <div class="conf-row"><label>Edukacja/Rozrywka</label><input type="range" min="0" max="100" value="50" step="10" oninput="this.nextElementSibling.textContent=this.value+'%'"/><span>50%</span></div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-script" onclick="runScript()">Generuj scenariusz ↗</button>
+    <div class="prog-wrap" id="prog3" style="display:none"><div class="prog-fill" id="fill3"></div></div>
+    <div class="status" id="status3"></div>
+  </div>
+
+  <div id="script-output" style="display:none">
+    <div class="script-tabs tab-row" id="script-tab-row">
+      <button class="tab active" onclick="switchScriptTab(this,'A')">Wariant A</button>
+      <button class="tab" onclick="switchScriptTab(this,'B')">Wariant B</button>
+    </div>
+
+    <div id="script-A">
+      <div class="card script-section">
+        <div class="script-section-title">Hook — pierwsze 3 sekundy <button class="copy-btn" onclick="copyId('hook-A')">kopiuj</button></div>
+        <div class="hook-box" id="hook-A"></div>
+      </div>
+      <div class="card script-section">
+        <div class="script-section-title">Struktura odcinka (akty)</div>
+        <div id="acts-A"></div>
+      </div>
+      <div class="card script-section">
+        <div class="script-section-title">Dialogi / gotowy tekst <button class="copy-btn" onclick="copyId('dialog-A')">kopiuj</button></div>
+        <div class="dialog-box" id="dialog-A"></div>
+      </div>
+      <div class="card script-section">
+        <div class="script-section-title">CTA — wezwanie do działania <button class="copy-btn" onclick="copyId('cta-A')">kopiuj</button></div>
+        <div class="cta-box" id="cta-A"></div>
+      </div>
+    </div>
+
+    <div id="script-B" style="display:none">
+      <div class="card script-section">
+        <div class="script-section-title">Hook — pierwsze 3 sekundy <button class="copy-btn" onclick="copyId('hook-B')">kopiuj</button></div>
+        <div class="hook-box" id="hook-B"></div>
+      </div>
+      <div class="card script-section">
+        <div class="script-section-title">Struktura odcinka (akty)</div>
+        <div id="acts-B"></div>
+      </div>
+      <div class="card script-section">
+        <div class="script-section-title">Dialogi / gotowy tekst <button class="copy-btn" onclick="copyId('dialog-B')">kopiuj</button></div>
+        <div class="dialog-box" id="dialog-B"></div>
+      </div>
+      <div class="card script-section">
+        <div class="script-section-title">CTA — wezwanie do działania <button class="copy-btn" onclick="copyId('cta-B')">kopiuj</button></div>
+        <div class="cta-box" id="cta-B"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+let analyses = [];
+let persona = null;
+let activePlatform = 'TikTok';
+let activePlatform3 = 'TikTok';
+let activeInputTab = 'url';
+let scriptData = null;
+let selectedTopic = '';
+
+function goPage(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('page-' + n).classList.add('active');
+  document.getElementById('nav-' + n).classList.add('active');
+}
+
+function switchTab(btn, tab) {
+  activeInputTab = tab;
+  document.querySelectorAll('.tab-row .tab').forEach(t => { if(t.parentElement.id !== 'script-tab-row') t.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('panel-url').style.display = tab === 'url' ? 'block' : 'none';
+  document.getElementById('panel-transcript').style.display = tab === 'transcript' ? 'block' : 'none';
+}
+
+function selPlat(btn, name) {
+  activePlatform = name;
+  document.querySelectorAll('#plat-row-1 .platform-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function selPlat3(btn, name) {
+  activePlatform3 = name;
+  document.querySelectorAll('#plat-row-3 .platform-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function getInput() {
+  if (activeInputTab === 'url') return document.getElementById('url-input').value.trim();
+  return document.getElementById('transcript-input').value.trim();
+}
+
+function animProg(fillId, showId, msgs) {
+  document.getElementById(showId).style.display = 'block';
+  let w = 0, si = 0;
+  const fill = document.getElementById(fillId);
+  const stat = document.getElementById('status' + fillId.slice(-1));
+  if(stat) stat.textContent = msgs[0];
+  const iv = setInterval(() => {
+    w = Math.min(w + Math.random() * 9, 88);
+    fill.style.width = w + '%';
+    const idx = Math.floor(w / (88 / msgs.length));
+    if(stat && msgs[Math.min(idx, msgs.length-1)] !== stat.textContent) stat.textContent = msgs[Math.min(idx, msgs.length-1)];
+  }, 400);
+  return iv;
+}
+
+function endProg(fillId, showId, iv, statusId, msg) {
+  clearInterval(iv);
+  document.getElementById(fillId).style.width = '100%';
+  setTimeout(() => { document.getElementById(showId).style.display = 'none'; document.getElementById(fillId).style.width = '0%'; }, 600);
+  if(statusId) document.getElementById(statusId).textContent = msg || '';
+}
+
+async function callClaude(prompt, maxTokens) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens || 1200,
+      messages: [{role: 'user', content: prompt}]
+    })
+  });
+  const data = await res.json();
+  return data.content.map(b => b.text || '').join('');
+}
+
+function parseJSON(raw) {
+  return JSON.parse(raw.replace(/```json|```/g,'').trim());
+}
+
+async function runAnalysis() {
+  const input = getInput();
+  if (!input) { alert('Podaj link lub transkrypt.'); return; }
+  const btn = document.getElementById('btn-analyze');
+  btn.disabled = true;
+  const iv = animProg('fill1','prog1',['Analizuję content...','Wyciągam momenty...','Generuję hashtagi...','Buduję profil creatora...']);
+
+  const prompt = `Jesteś ekspertem od content marketingu. Przeanalizuj poniższy content i odpowiedz TYLKO czystym JSON bez backtick-ów:
+{
+  "title": "krótki tytuł odcinka (max 6 słów)",
+  "summary": "2-3 zdania TL;DR",
+  "clips": [{"timestamp":"00:00","description":"opis momentu"}],
+  "hashtags": ["tag1","tag2","tag3","tag4","tag5","tag6","tag7","tag8"],
+  "topics": ["temat 1","temat 2","temat 3","temat 4","temat 5"],
+  "tone": "opis tonu i stylu creatora (2 zdania)",
+  "audience": "opis grupy docelowej (1 zdanie)",
+  "strengths": ["mocna strona 1","mocna strona 2","mocna strona 3"],
+  "platform": "${activePlatform}"
+}
+Content: ${input.substring(0,3000)}`;
+
+  try {
+    const raw = await callClaude(prompt, 1000);
+    const parsed = parseJSON(raw);
+    parsed._raw = input.substring(0, 500);
+    analyses.push(parsed);
+    renderChips();
+    document.getElementById('analyses-done').style.display = 'block';
+    endProg('fill1','prog1',iv,'status1', `Dodano: "${parsed.title}" — łącznie ${analyses.length} analiz`);
+    document.getElementById('url-input').value = '';
+    document.getElementById('transcript-input').value = '';
+    if (persona) await buildPersona();
+  } catch(e) {
+    endProg('fill1','prog1',iv,'status1','Błąd analizy — spróbuj ponownie.');
+  }
+  btn.disabled = false;
+}
+
+function renderChips() {
+  const wrap = document.getElementById('chips-wrap');
+  wrap.innerHTML = '';
+  analyses.forEach((a, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'analysis-chip';
+    chip.innerHTML = `${a.title || 'Analiza '+(i+1)} <span class="rm" onclick="removeAnalysis(${i})">×</span>`;
+    wrap.appendChild(chip);
+  });
+  renderTopicChips();
+}
+
+function removeAnalysis(i) {
+  analyses.splice(i, 1);
+  renderChips();
+  if (analyses.length === 0) document.getElementById('analyses-done').style.display = 'none';
+}
+
+function renderTopicChips() {
+  const all = [];
+  analyses.forEach(a => { if(a.topics) a.topics.forEach(t => { if(!all.includes(t)) all.push(t); }); });
+  const wrap = document.getElementById('topic-chips');
+  wrap.innerHTML = '';
+  all.slice(0,10).forEach(t => {
+    const c = document.createElement('span');
+    c.className = 'topic-chip';
+    c.textContent = t;
+    c.onclick = () => {
+      document.querySelectorAll('.topic-chip').forEach(x => x.classList.remove('sel'));
+      c.classList.add('sel');
+      selectedTopic = t;
+      document.getElementById('custom-topic').value = '';
+    };
+    wrap.appendChild(c);
+  });
+}
+
+async function buildPersona() {
+  if (analyses.length === 0) return;
+  document.getElementById('persona-output').innerHTML = '<div class="empty-state">Buduję personę...</div>';
+  const iv = animProg('fill2','prog2',['Analizuję zebrane dane...','Buduję profil psychograficzny...','Kalkuluję styl komunikacji...','Finalizuję personę...']);
+
+  const summary = analyses.map((a,i) => `Analiza ${i+1}: Tytuł: ${a.title}. Ton: ${a.tone}. Mocne strony: ${(a.strengths||[]).join(', ')}. Audience: ${a.audience}. Platforma: ${a.platform}.`).join('\n');
+
+  const prompt = `Na podstawie ${analyses.length} analiz contentu creatora, zbuduj jego AI personę. Odpowiedz TYLKO czystym JSON:
+{
+  "name": "imię/pseudonim creatora lub 'Creator'",
+  "archetype": "archetip twórcy (np. Edukator, Entertainer, Storyteller)",
+  "voice": "opis głosu i stylu w 2 zdaniach",
+  "audience": "opis grupy docelowej",
+  "topics": ["główny temat 1","główny temat 2","główny temat 3"],
+  "strengths": ["mocna strona 1","mocna strona 2","mocna strona 3"],
+  "style_scores": {"energia":8,"humor":6,"edukacja":7,"emocje":5,"autentyczność":9},
+  "do": ["to robisz dobrze 1","to robisz dobrze 2","to robisz dobrze 3"],
+  "dont": ["unikaj tego 1","unikaj tego 2"],
+  "signature_phrases": ["charakterystyczna fraza 1","charakterystyczna fraza 2","charakterystyczna fraza 3"],
+  "evolution_note": "jak persona ewoluuje z każdą analizą (1 zdanie)"
+}
+Dane wejściowe:
+${summary}`;
+
+  try {
+    const raw = await callClaude(prompt, 1000);
+    persona = parseJSON(raw);
+    renderPersona();
+    endProg('fill2','prog2',iv,'status2',`Persona zaktualizowana na podstawie ${analyses.length} analiz`);
+  } catch(e) {
+    endProg('fill2','prog2',iv,'status2','Błąd — spróbuj ponownie.');
+    document.getElementById('persona-output').innerHTML = '<div class="empty-state">Błąd budowania persony.</div>';
+  }
+}
+
+function renderPersona() {
+  if (!persona) return;
+  const scores = persona.style_scores || {};
+  const scoreHtml = Object.entries(scores).map(([k,v]) =>
+    `<div class="score-row"><span style="min-width:90px">${k}</span><div class="score-track"><div class="score-fill" style="width:${v*10}%"></div></div><span>${v}/10</span></div>`
+  ).join('');
+
+  document.getElementById('persona-output').innerHTML = `
+    <div class="persona-grid">
+      <div class="p-block full">
+        <div class="p-block-title">Archetip</div>
+        <div class="p-block-body"><strong>${persona.archetype || ''}</strong> — ${persona.voice || ''}</div>
+      </div>
+      <div class="p-block">
+        <div class="p-block-title">Audience</div>
+        <div class="p-block-body">${persona.audience || ''}</div>
+      </div>
+      <div class="p-block">
+        <div class="p-block-title">Główne tematy</div>
+        <div class="tag-wrap">${(persona.topics||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+      <div class="p-block">
+        <div class="p-block-title">Mocne strony</div>
+        <div class="tag-wrap">${(persona.strengths||[]).map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+      </div>
+      <div class="p-block">
+        <div class="p-block-title">Styl (score)</div>
+        <div class="score-bar-wrap">${scoreHtml}</div>
+      </div>
+      <div class="p-block">
+        <div class="p-block-title">Co robisz dobrze</div>
+        <div class="p-block-body">${(persona.do||[]).map(d=>`✓ ${d}`).join('<br>')}</div>
+      </div>
+      <div class="p-block full">
+        <div class="p-block-title">Charakterystyczne frazy</div>
+        <div class="tag-wrap">${(persona.signature_phrases||[]).map(p=>`<span class="tag">"${p}"</span>`).join('')}</div>
+      </div>
+      <div class="p-block full">
+        <div class="p-block-title">Unikaj</div>
+        <div class="p-block-body" style="color:var(--color-text-danger)">${(persona.dont||[]).map(d=>`✕ ${d}`).join('<br>')}</div>
+      </div>
+    </div>`;
+}
+
+async function runScript() {
+  const customTopic = document.getElementById('custom-topic').value.trim();
+  const topic = customTopic || selectedTopic;
+  if (!topic) { alert('Wybierz temat lub wpisz własny.'); return; }
+  if (!persona && analyses.length === 0) { alert('Najpierw dodaj analizę na stronie 1.'); return; }
+
+  const btn = document.getElementById('btn-script');
+  btn.disabled = true;
+  document.getElementById('script-output').style.display = 'none';
+  const iv = animProg('fill3','prog3',['Wczytuję personę creatora...','Piszę hook...','Buduję strukturę...','Piszę dialogi...','Generuję wariant B...']);
+
+  const configs = document.querySelectorAll('.conf-row input[type=range]');
+  const length = configs[0]?.value || 5;
+  const energy = configs[1]?.value || 7;
+  const edu = configs[2]?.value || 50;
+
+  const personaStr = persona ? JSON.stringify(persona) : `Brak persony — styl ogólny creatora z analiz: ${analyses.map(a=>a.tone).join('; ')}`;
+
+  const prompt = `Jesteś reżyserem i scenarzystą content creatora. Na podstawie jego persony napisz 2 warianty scenariusza.
+Odpowiedz TYLKO czystym JSON:
+{
+  "A": {
+    "hook": "hook na pierwsze 3 sekundy — konkretny tekst do powiedzenia",
+    "acts": [
+      {"title":"Akt 1 — nazwa","description":"co się dzieje, o czym mówisz"},
+      {"title":"Akt 2 — nazwa","description":"rozwinięcie"},
+      {"title":"Akt 3 — nazwa","description":"kulminacja"},
+      {"title":"Akt 4 — zakończenie","description":"wniosek i płynne przejście do CTA"}
+    ],
+    "dialog": "Pełny gotowy tekst do czytania na kamerę — min. 200 słów, naturalny styl creatora, z pauzami [PAUZA], emfazą [EMFAZA]",
+    "cta": "Gotowe wezwanie do działania — konkretny tekst"
+  },
+  "B": {
+    "hook": "alternatywny hook — inne podejście (np. pytanie zamiast stwierdzenia)",
+    "acts": [
+      {"title":"Akt 1","description":"inne podejście narracyjne"},
+      {"title":"Akt 2","description":"inna struktura"},
+      {"title":"Akt 3","description":"twist lub kontrast"},
+      {"title":"Akt 4","description":"mocniejsze zakończenie"}
+    ],
+    "dialog": "Alternatywny pełny tekst — inny styl narracji, min. 200 słów",
+    "cta": "Alternatywne CTA — inny angle"
+  }
+}
+Persona creatora: ${personaStr}
+Temat odcinka: ${topic}
+Platforma: ${activePlatform3}
+Długość materiału: ${length} minut
+Poziom energii: ${energy}/10
+Proporcja edukacja/rozrywka: ${edu}% edukacja`;
+
+  try {
+    const raw = await callClaude(prompt, 1500);
+    scriptData = parseJSON(raw);
+    renderScript();
+    endProg('fill3','prog3',iv,'status3','Scenariusz gotowy — 2 warianty A/B');
+  } catch(e) {
+    endProg('fill3','prog3',iv,'status3','Błąd generowania — spróbuj ponownie.');
+  }
+  btn.disabled = false;
+}
+
+function renderScript() {
+  if (!scriptData) return;
+  ['A','B'].forEach(v => {
+    const s = scriptData[v];
+    if (!s) return;
+    document.getElementById('hook-'+v).textContent = s.hook || '';
+    const actsEl = document.getElementById('acts-'+v);
+    actsEl.innerHTML = '';
+    (s.acts||[]).forEach((a,i) => {
+      const div = document.createElement('div');
+      div.className = 'act-item';
+      div.innerHTML = `<span class="act-num">Akt ${i+1}</span><div class="act-body"><div class="act-title">${a.title||''}</div><div class="act-desc">${a.description||''}</div></div>`;
+      actsEl.appendChild(div);
+    });
+    document.getElementById('dialog-'+v).textContent = s.dialog || '';
+    document.getElementById('cta-'+v).textContent = s.cta || '';
+  });
+  document.getElementById('script-output').style.display = 'block';
+}
+
+function switchScriptTab(btn, v) {
+  document.querySelectorAll('#script-tab-row .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('script-A').style.display = v === 'A' ? 'block' : 'none';
+  document.getElementById('script-B').style.display = v === 'B' ? 'block' : 'none';
+}
+
+function copyId(id) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent);
+}
+</script>

@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "product": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "email",
+        "linkedin",
+        "whatsapp"
+      ]
+    },
+    "step": {
+      "type": "integer"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "body_de": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "Template"
+}

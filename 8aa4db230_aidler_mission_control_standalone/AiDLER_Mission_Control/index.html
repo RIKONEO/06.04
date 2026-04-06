@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiDLER Mission Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { mono: ['JetBrains Mono', 'Fira Code', 'monospace'] }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; margin: 0; }
+    .page { display: none; }
+    .page.active { display: block; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .animate-pulse { animation: pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 6px; } 
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="border-b border-white/5 bg-black/60 backdrop-blur sticky top-0 z-50 px-4 py-3 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2">
+      <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+      <span class="text-green-400 font-mono text-sm font-bold tracking-widest">AiDLER</span>
+    </div>
+    <span class="text-zinc-600 text-xs font-mono hidden sm:block">MISSION CONTROL</span>
+  </div>
+  <div class="flex items-center gap-1">
+    <button onclick="showPage('command')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-mono transition-colors" data-page="command">🏠 Home</button>
+    <button onclick="showPage('agents')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-mono transition-colors" data-page="agents">🤖 Agents</button>
+    <button onclick="showPage('missions')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-mono transition-colors" data-page="missions">🎯 Missions</button>
+    <button onclick="showPage('apps')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-mono transition-colors" data-page="apps">📦 Apps</button>
+    <button onclick="showPage('prompts')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-mono transition-colors" data-page="prompts">✍️ Prompts</button>
+  </div>
+  <div id="clock" class="text-zinc-400 font-mono text-xs hidden md:block"></div>
+</nav>
+
+<!-- ============ PAGE: COMMAND CENTER ============ -->
+<div id="page-command" class="page active p-6">
+  <div class="mb-8">
+    <h1 class="text-4xl font-black text-white mb-1">Witaj, <span class="text-green-400">Rikardo</span> 👋</h1>
+    <p class="text-zinc-500 text-sm">Centrum dowodzenia AiDLER — wszystkie agenty, misje i aplikacje w jednym miejscu.</p>
+  </div>
+
+  <!-- KPI -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="rounded-xl bg-zinc-900/60 border border-white/5 p-4">
+      <div class="flex items-center justify-between mb-2"><span class="text-zinc-500 text-xs font-mono uppercase">Agenci</span><span>🤖</span></div>
+      <div class="text-3xl font-black text-green-400 mb-1">4</div>
+      <div class="text-zinc-600 text-xs">1 aktywny</div>
+    </div>
+    <div class="rounded-xl bg-zinc-900/60 border border-white/5 p-4">
+      <div class="flex items-center justify-between mb-2"><span class="text-zinc-500 text-xs font-mono uppercase">Misje Running</span><span>▶</span></div>
+      <div class="text-3xl font-black text-blue-400 mb-1">0</div>
+      <div class="text-zinc-600 text-xs">3 w kolejce</div>
+    </div>
+    <div class="rounded-xl bg-zinc-900/60 border border-white/5 p-4">
+      <div class="flex items-center justify-between mb-2"><span class="text-zinc-500 text-xs font-mono uppercase">Apps Live</span><span>🚀</span></div>
+      <div class="text-3xl font-black text-orange-400 mb-1">6</div>
+      <div class="text-zinc-600 text-xs">6 łącznie</div>
+    </div>
+    <div class="rounded-xl bg-zinc-900/60 border border-white/5 p-4">
+      <div class="flex items-center justify-between mb-2"><span class="text-zinc-500 text-xs font-mono uppercase">MRR Target</span><span>💰</span></div>
+      <div class="text-3xl font-black text-yellow-400 mb-1">€1M</div>
+      <div class="text-zinc-600 text-xs">w 12 miesiącach</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-4">
+      <!-- Agents preview -->
+      <div class="rounded-xl border border-white/5 bg-zinc-900/40 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-white">Agenci</h2>
+          <button onclick="showPage('agents')" class="text-xs text-zinc-500 hover:text-zinc-300 font-mono">Pełny widok →</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white/5"><span class="text-2xl">🏗️</span><div><div class="font-semibold text-sm text-white">FORGE</div><div class="text-zinc-500 text-xs">Chief Product & Tech</div></div><div class="w-2 h-2 rounded-full bg-zinc-500 ml-auto"></div></div>
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white/5"><span class="text-2xl">🎯</span><div><div class="font-semibold text-sm text-white">HUNTER</div><div class="text-zinc-500 text-xs">Chief Sales Officer</div></div><div class="w-2 h-2 rounded-full bg-zinc-500 ml-auto"></div></div>
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white/5"><span class="text-2xl">📈</span><div><div class="font-semibold text-sm text-white">NEXUS</div><div class="text-zinc-500 text-xs">Chief Revenue Officer</div></div><div class="w-2 h-2 rounded-full bg-zinc-500 ml-auto"></div></div>
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white/5"><span class="text-2xl">🚀</span><div><div class="font-semibold text-sm text-white">NEO CAPITAN</div><div class="text-zinc-500 text-xs">Strategic Command</div></div><div class="w-2 h-2 rounded-full bg-green-400 animate-pulse ml-auto"></div></div>
+        </div>
+      </div>
+      <!-- Queued Missions -->
+      <div class="rounded-xl border border-white/5 bg-zinc-900/40 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-white">Misje w Kolejce</h2>
+          <button onclick="showPage('missions')" class="text-xs text-zinc-500 hover:text-zinc-300 font-mono">Board →</button>
+        </div>
+        <div class="space-y-2" id="home-missions"></div>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <!-- Nav shortcuts -->
+      <div class="rounded-xl border border-white/5 bg-zinc-900/40 p-5">
+        <h2 class="font-bold text-white mb-4">Nawigacja</h2>
+        <div class="space-y-2">
+          <button onclick="showPage('agents')" class="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors w-full text-left"><span class="text-xl">🤖</span><span class="font-medium text-sm text-zinc-300">Agent Hub</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('missions')" class="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors w-full text-left"><span class="text-xl">🎯</span><span class="font-medium text-sm text-zinc-300">Mission Board</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('apps')" class="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors w-full text-left"><span class="text-xl">📦</span><span class="font-medium text-sm text-zinc-300">App Registry</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+          <button onclick="showPage('prompts')" class="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors w-full text-left"><span class="text-xl">✍️</span><span class="font-medium text-sm text-zinc-300">Prompt Library</span><span class="ml-auto text-zinc-600 text-xs">→</span></button>
+        </div>
+      </div>
+      <!-- Quick Links -->
+      <div class="rounded-xl border border-white/5 bg-zinc-900/40 p-5">
+        <h2 class="font-bold text-white mb-4">Quick Links</h2>
+        <div class="space-y-1.5">
+          <a href="https://forge-app-f07e0e8a.base44.app" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors group"><span>🏗️</span><span class="text-xs font-mono text-orange-400 group-hover:underline">FORGE Apps</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://hunter-app-e9452e8c.base44.app" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors group"><span>🎯</span><span class="text-xs font-mono text-red-400 group-hover:underline">HUNTER Outreach</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://nexus-app-0124f2a6.base44.app" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors group"><span>📈</span><span class="text-xs font-mono text-blue-400 group-hover:underline">NEXUS Revenue</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://forge-app-f07e0e8a.base44.app/PricingCalculator" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors group"><span>🧮</span><span class="text-xs font-mono text-orange-300 group-hover:underline">Pricing Calculator</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://forge-app-f07e0e8a.base44.app/CRMLite" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors group"><span>👥</span><span class="text-xs font-mono text-orange-300 group-hover:underline">CRM Lite</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://nexus-app-0124f2a6.base44.app/RevenueTracker" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors group"><span>💰</span><span class="text-xs font-mono text-blue-300 group-hover:underline">Revenue Tracker</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+          <a href="https://nexus-app-0124f2a6.base44.app/Angebote" target="_blank" class="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors group"><span>📝</span><span class="text-xs font-mono text-blue-300 group-hover:underline">Angebots-Generator</span><span class="ml-auto text-zinc-700 text-xs">↗</span></a>
+        </div>
+      </div>
+      <!-- Sprint Status -->
+      <div class="rounded-xl border border-green-500/20 bg-green-500/5 p-4">
+        <div class="flex items-center gap-2 mb-3"><div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div><span class="text-green-400 font-mono text-xs font-bold">SPRINT STATUS</span></div>
+        <div class="space-y-1.5 text-xs">
+          <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-400">Sprint 1 — FORGE: 3 apps live</span></div>
+          <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-400">Sprint 1 — HUNTER: App + 4 docs</span></div>
+          <div class="flex gap-2"><span class="text-green-400">✓</span><span class="text-zinc-400">Sprint 1 — NEXUS: 2 apps + grants</span></div>
+          <div class="border-t border-white/5 pt-2 mt-2 flex gap-2"><span class="text-yellow-400">⟳</span><span class="text-zinc-400">Sprint 2 — 3 agenty queued</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: AGENT HUB ============ -->
+<div id="page-agents" class="page p-6">
+  <div class="mb-8">
+    <div class="flex items-center gap-3 mb-1"><div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div><span class="text-green-400 font-mono text-xs tracking-widest uppercase">AiDLER Mission Control</span></div>
+    <h1 class="text-3xl font-bold text-white">Agent Hub</h1>
+    <p class="text-zinc-500 text-sm mt-1">4 agentów w systemie</p>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="agent-cards"></div>
+</div>
+
+<!-- ============ PAGE: MISSION BOARD ============ -->
+<div id="page-missions" class="page p-6">
+  <div class="flex items-start justify-between mb-8">
+    <div>
+      <div class="flex items-center gap-3 mb-1"><div class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></div><span class="text-blue-400 font-mono text-xs tracking-widest uppercase">AiDLER Mission Control</span></div>
+      <h1 class="text-3xl font-bold text-white">Mission Board</h1>
+      <p class="text-zinc-500 text-sm mt-1" id="mission-count"></p>
+    </div>
+    <button onclick="toggleMissionForm()" class="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg transition-colors">+ Nowa Misja</button>
+  </div>
+
+  <!-- Add Mission Form -->
+  <div id="mission-form" class="hidden mb-6 rounded-xl border border-blue-500/30 bg-blue-500/5 p-5">
+    <h3 class="font-bold text-white mb-4">🚀 Nowa Misja</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 mb-1 block font-mono">TYTUŁ</label><input id="m-title" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" placeholder="np. Sprint 2 — Demo Sender"/></div>
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 mb-1 block font-mono">OPIS</label><textarea id="m-desc" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 resize-none" rows="2" placeholder="Co ma być zrobione?"></textarea></div>
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">AGENT</label>
+        <select id="m-agent" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+          <option>FORGE</option><option>HUNTER</option><option>NEXUS</option><option>NEO CAPITAN</option>
+        </select>
+      </div>
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">PRIORYTET</label>
+        <select id="m-priority" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+          <option value="critical">🔴 Critical</option><option value="high">🟠 High</option><option value="medium" selected>🟡 Medium</option><option value="low">⚪ Low</option>
+        </select>
+      </div>
+      <div class="md:col-span-2 flex gap-3">
+        <button onclick="addMission()" class="px-5 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg">Dodaj Misję</button>
+        <button onclick="toggleMissionForm()" class="px-5 py-2 bg-zinc-700 hover:bg-zinc-600 text-white text-sm rounded-lg">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="kanban-board"></div>
+</div>
+
+<!-- ============ PAGE: APP REGISTRY ============ -->
+<div id="page-apps" class="page p-6">
+  <div class="flex items-start justify-between mb-8">
+    <div>
+      <div class="flex items-center gap-3 mb-1"><div class="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></div><span class="text-orange-400 font-mono text-xs tracking-widest uppercase">AiDLER Mission Control</span></div>
+      <h1 class="text-3xl font-bold text-white">App Registry</h1>
+      <p class="text-zinc-500 text-sm mt-1">6 aplikacji live</p>
+    </div>
+    <button onclick="toggleAppForm()" class="flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-lg transition-colors">+ Dodaj App</button>
+  </div>
+
+  <div id="app-form" class="hidden mb-6 rounded-xl border border-orange-500/30 bg-orange-500/5 p-5">
+    <h3 class="font-bold text-white mb-4">📦 Nowa Aplikacja</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">NAZWA</label><input id="a-name" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-orange-500" placeholder="np. HandwerkPro"/></div>
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">URL</label><input id="a-url" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-orange-500" placeholder="https://..."/></div>
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">AGENT</label>
+        <select id="a-agent" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-orange-500">
+          <option>FORGE</option><option>HUNTER</option><option>NEXUS</option><option>NEO CAPITAN</option>
+        </select>
+      </div>
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">KATEGORIA</label>
+        <select id="a-cat" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-orange-500">
+          <option>Sales</option><option>Finance</option><option>Internal</option><option>SaaS</option>
+        </select>
+      </div>
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 mb-1 block font-mono">OPIS</label><input id="a-desc" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-orange-500" placeholder="Co robi ta aplikacja?"/></div>
+      <div class="md:col-span-2 flex gap-3">
+        <button onclick="addApp()" class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-lg">Dodaj</button>
+        <button onclick="toggleAppForm()" class="px-5 py-2 bg-zinc-700 hover:bg-zinc-600 text-white text-sm rounded-lg">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="app-cards"></div>
+</div>
+
+<!-- ============ PAGE: PROMPT LIBRARY ============ -->
+<div id="page-prompts" class="page p-6">
+  <div class="flex items-start justify-between mb-8">
+    <div>
+      <div class="flex items-center gap-3 mb-1"><div class="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></div><span class="text-purple-400 font-mono text-xs tracking-widest uppercase">AiDLER Mission Control</span></div>
+      <h1 class="text-3xl font-bold text-white">Prompt Library</h1>
+      <p class="text-zinc-500 text-sm mt-1">Gigaprompty — kliknij aby skopiować</p>
+    </div>
+    <button onclick="togglePromptForm()" class="flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold rounded-lg transition-colors">+ Nowy Prompt</button>
+  </div>
+
+  <div id="prompt-form" class="hidden mb-6 rounded-xl border border-purple-500/30 bg-purple-500/5 p-5">
+    <h3 class="font-bold text-white mb-4">✍️ Nowy Gigaprompt</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 mb-1 block font-mono">TYTUŁ</label><input id="p-title" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500" placeholder="np. FORGE Sprint 2"/></div>
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">AGENT</label>
+        <select id="p-agent" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+          <option>FORGE</option><option>HUNTER</option><option>NEXUS</option><option>NEO CAPITAN</option>
+        </select>
+      </div>
+      <div><label class="text-xs text-zinc-400 mb-1 block font-mono">SPRINT</label><input id="p-sprint" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500" placeholder="Sprint 2"/></div>
+      <div class="md:col-span-2"><label class="text-xs text-zinc-400 mb-1 block font-mono">TREŚĆ</label><textarea id="p-content" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500 resize-none font-mono" rows="8" placeholder="Wklej treść gigaprompta..."></textarea></div>
+      <div class="md:col-span-2 flex gap-3">
+        <button onclick="addPrompt()" class="px-5 py-2 bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold rounded-lg">Zapisz</button>
+        <button onclick="togglePromptForm()" class="px-5 py-2 bg-zinc-700 hover:bg-zinc-600 text-white text-sm rounded-lg">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="prompt-filter" class="flex gap-2 mb-6 flex-wrap"></div>
+  <div id="prompt-cards" class="space-y-3"></div>
+</div>
+
+<script>
+// ========== DATA ==========
+const AGENTS = [
+  { id:1, name:"FORGE", role:"Chief Product & Tech Officer", emoji:"🏗️", color:"#f97316", status:"idle", description:"Full-stack builder. Buduje aplikacje w base44. Sprint 1: PricingCalculator, MissionDashboard, CRMLite.", app_url:"https://forge-app-f07e0e8a.base44.app", app_name:"FORGE Apps", last_activity:"Sprint 1 zakończony — 3 aplikacje live", done:3, queued:1, running:0 },
+  { id:2, name:"HUNTER", role:"Chief Sales Officer", emoji:"🎯", color:"#ef4444", status:"idle", description:"Maszyna sprzedażowa. Pipeline, leady, cold outreach, demo sender, call sheet.", app_url:"https://hunter-app-e9452e8c.base44.app", app_name:"HUNTER Outreach Tracker", last_activity:"Sprint 1: App + 4 dokumenty — ERSTE_5_DEALS, PARTNER_OUTREACH", done:1, queued:1, running:0 },
+  { id:3, name:"NEXUS", role:"Chief Revenue Officer & Growth Hacker", emoji:"📈", color:"#3b82f6", status:"idle", description:"Wzrost i monetyzacja. Revenue Tracker, Angebots-Generator, LinkedIn plan, granty.", app_url:"https://nexus-app-0124f2a6.base44.app", app_name:"NEXUS Revenue Tools", last_activity:"Sprint 1: 2 aplikacje + GRANTS_FAST_TRACK + CASE_STUDIES", done:1, queued:1, running:0 },
+  { id:4, name:"NEO CAPITAN", role:"Superagent — Strategic Command", emoji:"🚀", color:"#22c55e", status:"active", description:"Centrum dowodzenia. Koordynuje agentów, buduje Mission Control, strategia długoterminowa.", app_url:"https://app.base44.com/superagent/69d3fd1498283f33d7b732a3", app_name:"NEO Mission Control", last_activity:"Zbudował AiDLER Mission Control — standalone + live", done:1, queued:0, running:1 },
+];
+
+let MISSIONS = [
+  { id:1, title:"Sprint 1 — 3 Aplikacje Core", description:"PricingCalculator + MissionDashboard + CRMLite", agent:"FORGE", status:"done", priority:"critical", url:"https://forge-app-f07e0e8a.base44.app", notes:"Wszystkie 3 aplikacje live." },
+  { id:2, title:"Sprint 1 — Outreach Tracker + Dokumenty", description:"Hunter App + ERSTE_5_DEALS.md + PARTNER_OUTREACH.md", agent:"HUNTER", status:"done", priority:"critical", url:"https://hunter-app-e9452e8c.base44.app", notes:"Top lead: Kleintierpraxis Weiche 2.448€/rok" },
+  { id:3, title:"Sprint 1 — Revenue Tools + Grants", description:"Revenue Tracker + Angebots-Generator + GRANTS_FAST_TRACK.md", agent:"NEXUS", status:"done", priority:"critical", url:"https://nexus-app-0124f2a6.base44.app", notes:"BAFA rejestracja — priorytet 48h" },
+  { id:4, title:"Sprint 2 — HandwerkPro + SprachAgent Deploy", description:"Wdróż gotowe produkty + Stripe + email notyfikacje", agent:"FORGE", status:"queued", priority:"high", url:"", notes:"Czeka na start Sprintu 2" },
+  { id:5, title:"Sprint 2 — Demo Sender + Call Sheet", description:"WhatsApp quick-send + Call Sheet dla Top 10 leadów", agent:"HUNTER", status:"queued", priority:"high", url:"", notes:"Czeka na start Sprintu 2" },
+  { id:6, title:"Sprint 2 — MRR Simulator + LinkedIn Plan", description:"MRR Simulator + KPI Weekly app + LinkedIn 4-week plan", agent:"NEXUS", status:"queued", priority:"high", url:"", notes:"Czeka na start Sprintu 2" },
+  { id:7, title:"Mission Control — Standalone Build", description:"Zbuduj standalone HTML dla VSCode", agent:"NEO CAPITAN", status:"running", priority:"critical", url:"", notes:"In progress..." },
+];
+
+let APPS = [
+  { id:1, name:"Pricing Calculator", url:"https://forge-app-f07e0e8a.base44.app/PricingCalculator", agent:"FORGE", description:"Interaktywny kalkulator cenowy po DE. 4 branże, 3 pakiety, generuje oferty.", status:"live", category:"Sales", revenue:"Lead generation — każde zapytanie = potencjalny klient" },
+  { id:2, name:"Mission Dashboard", url:"https://forge-app-f07e0e8a.base44.app/MissionDashboard", agent:"FORGE", description:"Kanban misji dla 4 agentów. Log aktywności, formularz zadań, raport tygodniowy.", status:"live", category:"Internal", revenue:"Ops tool — oszczędność czasu Rikardo" },
+  { id:3, name:"CRM Lite", url:"https://forge-app-f07e0e8a.base44.app/CRMLite", agent:"FORGE", description:"CRM dla 50 leadów Flensburg. Pipeline, historia interakcji, Heute-checklist.", status:"live", category:"Sales", revenue:"Bezpośredni wpływ na pierwsze deale" },
+  { id:4, name:"Hunter Outreach Tracker", url:"https://hunter-app-e9452e8c.base44.app", agent:"HUNTER", description:"Cold outreach tracker. 20 leadów A-priority, 24 email templates, appointment booking.", status:"live", category:"Sales", revenue:"Pipeline builder — target 5 dealów w 14 dni" },
+  { id:5, name:"Revenue Tracker", url:"https://nexus-app-0124f2a6.base44.app/RevenueTracker", agent:"NEXUS", description:"Dashboard finansowy. MRR, cele miesięczne, milestone tracker do €1M, forecast.", status:"live", category:"Finance", revenue:"Monitoring postępu do €1M/rok" },
+  { id:6, name:"Angebots-Generator", url:"https://nexus-app-0124f2a6.base44.app/Angebote", agent:"NEXUS", description:"Generator ofert sprzedażowych po DE. Auto-fill AI, preview, status tracking.", status:"live", category:"Sales", revenue:"Przyspiesza zamykanie dealów — Erstellt→Angenommen" },
+];
+
+let PROMPTS = [
+  { id:1, agent:"FORGE", sprint:"Sprint 1", title:"FORGE Sprint 1 — 3 Aplikacje Core", tags:"pricing,crm,dashboard", content:`FORGE — SPRINT 1 | AiDLER | base44.app
+
+Zbuduj w tej kolejności bez przerwy:
+
+APLIKACJA 1: AiDLER PRICING CALCULATOR
+- 4 branże (Handwerk/Gastronomie/Gesundheit/Büro)
+- 3 pakiety z multiplikatorem cen
+- Admin panel ze statusami zapytań
+- Design: dark mode, akcent #f97316
+
+APLIKACJA 2: AGENT MISSION DASHBOARD  
+- 4 agenty: FORGE/HUNTER/NEXUS/NEO
+- Kanban: Queued→Running→Done
+- Log aktywności, formularz misji
+
+APLIKACJA 3: AiDLER CRM LITE
+- Import CSV, lista leadów z filtrem
+- Panel boczny z historią interakcji
+- Quick Actions: Call/WhatsApp/Email
+- Seed: 10 firm z Flensburga
+
+Deploy każdą aplikację po ukończeniu.` },
+  { id:2, agent:"HUNTER", sprint:"Sprint 1", title:"HUNTER Sprint 1 — Outreach + Dokumenty", tags:"outreach,pipeline,deals", content:`HUNTER — SPRINT 1 | AiDLER | base44.app
+
+APLIKACJA: Hunter Outreach Tracker
+- 20 leadów A-priority
+- 24 email templates z "Kopieren" button
+- Appointment booking
+- Weekly report z conversion rate
+
+DOKUMENTY:
+- PARTNER_OUTREACH_EXECUTION.md
+  (5 emaili do Steuerberater Flensburg)
+- ERSTE_5_DEALS.md
+  (plan 5 dealów w 14 dni z skryptami)
+
+Top leady: Kleintierpraxis Weiche (2.448€/rok),
+Physio Gartenstadt (1.988€/rok), Elite Aesthetik (1.768€/rok)` },
+  { id:3, agent:"NEXUS", sprint:"Sprint 1", title:"NEXUS Sprint 1 — Revenue + Grants", tags:"revenue,grants,linkedin", content:`NEXUS — SPRINT 1 | AiDLER | base44.app
+
+APLIKACJA 1: Revenue Tracker
+- MRR dashboard, cele miesięczne
+- Milestone tracker: €0→€1k→€10k→€83k MRR
+- Forecast na bazie retainerów
+
+APLIKACJA 2: Angebots-Generator
+- Generator ofert DE z AI
+- Status: Erstellt→Gesendet→Geöffnet→Angenommen
+- Pipeline KPI
+
+DOKUMENTY:
+- GRANTS_FAST_TRACK.md (TOP 3 granty, 7 dni)
+- CASE_STUDIES_READY_DE.md (Handwerk/Gastro/Gesundheit)
+- LINKEDIN_POSTS_CASE_STUDIES.md` },
+  { id:4, agent:"FORGE", sprint:"Sprint 2", title:"FORGE Sprint 2 — HandwerkPro + Stripe", tags:"handwerkpro,stripe,email", content:`FORGE — SPRINT 2 | AiDLER | base44.app
+
+ZADANIE 1: Wdróż HandwerkPro
+- HandwerkProLanding.jsx (DE)
+- HandwerkProDashboard.jsx
+- HandwerkProAuftraege.jsx (zlecenia)
+- HandwerkProKunden.jsx (klienci)
+- Seed: 10 zleceń elektryka Flensburg
+
+ZADANIE 2: Wdróż SprachAgent demo
+- Landing page DE
+- Demo symulator rozmowy AI z klientem
+
+ZADANIE 3: Stripe do Pricing Calculator
+- Checkout button per pakiet
+- Backend: /functions/stripeCheckout.ts
+- Success page po płatności
+
+ZADANIE 4: Email notyfikacje
+- Gdy klient wypełni Pricing Calculator
+- Wyślij email na rickardoxbusiness@gmail.com
+- Treść: firma + usługi + total EUR` },
+  { id:5, agent:"HUNTER", sprint:"Sprint 2", title:"HUNTER Sprint 2 — Demo Sender + Call Sheet", tags:"demo,whatsapp,callsheet", content:`HUNTER — SPRINT 2 | AiDLER | base44.app
+
+ZADANIE 1: Strona DemoSender
+- Lista leadów z demo URL
+- Przycisk "WhatsApp senden" → wa.me z gotową wiadomością DE
+- Auto-status "Demo gesendet" po kliknięciu
+
+ZADANIE 2: Call Sheet dla Top 10
+- Interaktywny skrypt rozmowy DE
+- Quick-response przyciski na obiekcje
+- Dropdown: Positiv/Negativ/Callback/Demo
+- Auto next_follow_up_date
+
+ZADANIE 3: FOLLOWUP_SEQUENCES_TOP5.md
+- Sekwencja Dzień 0→1→3→5→7→14
+- Gotowe wiadomości dla TOP 5 leadów` },
+  { id:6, agent:"NEXUS", sprint:"Sprint 2", title:"NEXUS Sprint 2 — MRR Simulator + LinkedIn", tags:"mrr,simulator,linkedin", content:`NEXUS — SPRINT 2 | AiDLER | base44.app
+
+ZADANIE 1: MRR Simulator (zakładka w Revenue Tracker)
+- Slidery: nowi klienci/mies, deal value, subskrypcja, churn
+- Output: MRR po 3/6/12 mies., ARR, kiedy €1M
+- 3 scenariusze: Conservative/Realistic/Aggressive
+
+ZADANIE 2: KPI Weekly App
+- Formularz piątkowy (max 5 min)
+- Historia 12 tygodni + trend chart
+- Leads→Demos→Deals funnel
+
+ZADANIE 3: LINKEDIN_4WEEKS_PLAN.md
+- 4 tygodnie × 2 posty = 8 postów DE
+- Tyg 1: Problem, Tyg 2: Lösung
+- Tyg 3: Social Proof, Tyg 4: CTA
+- Każdy post gotowy do copy-paste` },
+];
+
+let promptFilter = "all";
+
+// ========== NAVIGATION ==========
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.remove('bg-white/15', 'text-white');
+    b.classList.add('text-zinc-500', 'hover:text-zinc-300');
+  });
+  const btn = document.querySelector(`[data-page="${name}"]`);
+  if (btn) { btn.classList.add('bg-white/15', 'text-white'); btn.classList.remove('text-zinc-500'); }
+  if (name === 'missions') renderKanban();
+  if (name === 'apps') renderApps();
+  if (name === 'prompts') renderPrompts();
+  if (name === 'agents') renderAgents();
+}
+
+// ========== CLOCK ==========
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit', second:'2-digit', timeZone:'Europe/Berlin' });
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ========== AGENTS ==========
+const STATUS_DOT = { active:"bg-green-400 animate-pulse", idle:"bg-zinc-500", queued:"bg-yellow-400", offline:"bg-red-400" };
+const STATUS_LABEL = { active:"ACTIVE", idle:"IDLE", queued:"QUEUED", offline:"OFFLINE" };
+const STATUS_TEXT = { active:"text-green-400", idle:"text-zinc-500", queued:"text-yellow-400", offline:"text-red-400" };
+
+function renderAgents() {
+  const grid = document.getElementById('agent-cards');
+  grid.innerHTML = AGENTS.map(a => `
+    <div class="rounded-xl border border-white/10 bg-zinc-900/60 p-5">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">${a.emoji}</span>
+          <div><div class="font-bold text-white text-lg">${a.name}</div><div class="text-zinc-400 text-xs">${a.role}</div></div>
+        </div>
+        <div class="flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-mono font-bold bg-white/5 ${STATUS_TEXT[a.status]}">
+          <div class="w-1.5 h-1.5 rounded-full ${STATUS_DOT[a.status]}"></div>${STATUS_LABEL[a.status]}
+        </div>
+      </div>
+      <p class="text-zinc-400 text-sm mb-4">${a.description}</p>
+      <div class="flex gap-4 mb-4">
+        <div class="text-center"><div class="text-green-400 font-bold text-lg">${a.done}</div><div class="text-zinc-500 text-xs">Done</div></div>
+        <div class="text-center"><div class="text-yellow-400 font-bold text-lg">${a.queued}</div><div class="text-zinc-500 text-xs">Queued</div></div>
+        <div class="text-center"><div class="text-blue-400 font-bold text-lg">${a.running}</div><div class="text-zinc-500 text-xs">Running</div></div>
+      </div>
+      ${a.app_url ? `<a href="${a.app_url}" target="_blank" class="inline-flex items-center gap-2 text-xs font-mono px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 transition-colors">↗ ${a.app_name}</a>` : ''}
+      ${a.last_activity ? `<div class="mt-3 text-xs text-zinc-600 font-mono">⟳ ${a.last_activity}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ========== MISSIONS ==========
+const COLS = [
+  { id:"queued", label:"Queued", color:"text-yellow-400", border:"border-yellow-500/30", bg:"bg-yellow-500/5" },
+  { id:"running", label:"Running", color:"text-blue-400", border:"border-blue-500/30", bg:"bg-blue-500/5" },
+  { id:"done", label:"Done", color:"text-green-400", border:"border-green-500/30", bg:"bg-green-500/5" },
+  { id:"archived", label:"Archived", color:"text-zinc-500", border:"border-zinc-700/30", bg:"bg-zinc-800/20" },
+];
+const PRIO_COLORS = { critical:"bg-red-500/20 text-red-400 border border-red-500/30", high:"bg-orange-500/20 text-orange-400 border border-orange-500/30", medium:"bg-yellow-500/20 text-yellow-400 border border-yellow-500/30", low:"bg-zinc-700/30 text-zinc-400 border border-zinc-600/30" };
+const AGENT_EMOJIS = { FORGE:"🏗️", HUNTER:"🎯", NEXUS:"📈", "NEO CAPITAN":"🚀" };
+
+function renderKanban() {
+  document.getElementById('mission-count').textContent = `${MISSIONS.length} misji · ${MISSIONS.filter(m=>m.status==='running').length} aktywnych`;
+  const board = document.getElementById('kanban-board');
+  board.innerHTML = COLS.map(col => {
+    const ms = MISSIONS.filter(m => m.status === col.id);
+    return `<div class="rounded-xl border ${col.border} ${col.bg} p-4">
+      <div class="flex items-center justify-between mb-4">
+        <span class="font-mono font-bold text-sm ${col.color}">${col.label.toUpperCase()}</span>
+        <span class="text-xs font-mono px-2 py-0.5 rounded-full ${col.bg} ${col.color} border ${col.border}">${ms.length}</span>
+      </div>
+      <div class="space-y-3">
+        ${ms.length === 0 ? '<div class="text-zinc-600 text-xs font-mono text-center py-4">— empty —</div>' : ms.map(m => `
+          <div class="rounded-lg bg-zinc-900/70 border border-white/5 p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-zinc-500 font-mono">${AGENT_EMOJIS[m.agent]||'🤖'} ${m.agent}</span>
+              <span class="text-xs font-mono px-1.5 py-0.5 rounded ${PRIO_COLORS[m.priority]||''}">${m.priority}</span>
+            </div>
+            <div class="font-semibold text-sm text-white mb-1">${m.title}</div>
+            ${m.description ? `<div class="text-zinc-500 text-xs mb-2">${m.description}</div>` : ''}
+            ${m.notes ? `<div class="text-zinc-600 text-xs font-mono mb-2 border-t border-white/5 pt-2">${m.notes}</div>` : ''}
+            ${m.url ? `<a href="${m.url}" target="_blank" class="text-blue-400 text-xs hover:underline font-mono block mb-2 truncate">↗ ${m.url}</a>` : ''}
+            <div class="flex gap-1 flex-wrap mt-2">
+              ${m.status === 'queued' ? `<button onclick="setMissionStatus(${m.id},'running')" class="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 hover:bg-blue-500/30">▶ Start</button>` : ''}
+              ${m.status === 'running' ? `<button onclick="setMissionStatus(${m.id},'done')" class="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-400 hover:bg-green-500/30">✓ Done</button>` : ''}
+              ${m.status === 'done' ? `<button onclick="setMissionStatus(${m.id},'archived')" class="text-xs px-2 py-0.5 rounded bg-zinc-700/50 text-zinc-500 hover:bg-zinc-700">Archive</button>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  // Home missions preview
+  const hm = document.getElementById('home-missions');
+  if (hm) {
+    const active = MISSIONS.filter(m => m.status === 'queued' || m.status === 'running').slice(0,4);
+    hm.innerHTML = active.length === 0 ? '<div class="text-zinc-600 text-sm text-center py-3">Brak aktywnych misji</div>' :
+      active.map(m => `<div class="flex items-start gap-3 p-3 rounded-lg bg-white/5">
+        <div class="mt-1 w-2 h-2 rounded-full flex-shrink-0 ${m.status==='running'?'bg-blue-400 animate-pulse':'bg-yellow-400'}"></div>
+        <div class="flex-1 min-w-0"><div class="text-sm font-medium text-white truncate">${m.title}</div><div class="text-xs text-zinc-500">${m.agent} · ${m.priority}</div></div>
+        <span class="text-xs font-mono px-1.5 py-0.5 rounded flex-shrink-0 ${m.status==='running'?'bg-blue-500/20 text-blue-400':'bg-yellow-500/20 text-yellow-400'}">${m.status}</span>
+      </div>`).join('');
+  }
+}
+
+function setMissionStatus(id, status) {
+  MISSIONS = MISSIONS.map(m => m.id === id ? {...m, status} : m);
+  renderKanban();
+}
+
+function toggleMissionForm() {
+  const f = document.getElementById('mission-form');
+  f.classList.toggle('hidden');
+}
+
+function addMission() {
+  const title = document.getElementById('m-title').value.trim();
+  if (!title) return;
+  MISSIONS.push({ id: Date.now(), title, description: document.getElementById('m-desc').value, agent: document.getElementById('m-agent').value, status:'queued', priority: document.getElementById('m-priority').value, url:'', notes:'' });
+  document.getElementById('m-title').value = '';
+  document.getElementById('m-desc').value = '';
+  toggleMissionForm();
+  renderKanban();
+}
+
+// ========== APPS ==========
+const CAT_ICONS = { Sales:"💰", Finance:"📊", Internal:"⚙️", SaaS:"🌐" };
+const AGENT_TEXT = { FORGE:"text-orange-400", HUNTER:"text-red-400", NEXUS:"text-blue-400", "NEO CAPITAN":"text-green-400" };
+
+function renderApps() {
+  const grid = document.getElementById('app-cards');
+  grid.innerHTML = APPS.map(a => `
+    <div class="rounded-xl border border-green-500/30 bg-green-500/5 p-5">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">${CAT_ICONS[a.category]||'📦'}</span>
+          <div><div class="font-bold text-white text-base">${a.name}</div><div class="text-xs font-mono font-bold ${AGENT_TEXT[a.agent]||'text-zinc-400'}">${a.agent}</div></div>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs font-mono font-bold text-green-400">
+          <div class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>LIVE
+        </div>
+      </div>
+      <p class="text-zinc-400 text-sm mb-3">${a.description}</p>
+      ${a.revenue ? `<div class="text-xs text-zinc-500 font-mono mb-3 p-2 rounded bg-white/5 border border-white/5">💡 ${a.revenue}</div>` : ''}
+      ${a.url ? `<a href="${a.url}" target="_blank" class="inline-flex items-center justify-center gap-2 text-xs font-mono px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 transition-colors w-full mt-1">↗ Otwórz Aplikację</a>` : ''}
+    </div>
+  `).join('');
+}
+
+function toggleAppForm() { document.getElementById('app-form').classList.toggle('hidden'); }
+function addApp() {
+  const name = document.getElementById('a-name').value.trim();
+  if (!name) return;
+  APPS.push({ id: Date.now(), name, url: document.getElementById('a-url').value, agent: document.getElementById('a-agent').value, description: document.getElementById('a-desc').value, status:'live', category: document.getElementById('a-cat').value, revenue:'' });
+  document.getElementById('a-name').value = '';
+  document.getElementById('a-url').value = '';
+  document.getElementById('a-desc').value = '';
+  toggleAppForm();
+  renderApps();
+}
+
+// ========== PROMPTS ==========
+const PA_COLORS = { FORGE:"text-orange-400 bg-orange-500/15 border-orange-500/30", HUNTER:"text-red-400 bg-red-500/15 border-red-500/30", NEXUS:"text-blue-400 bg-blue-500/15 border-blue-500/30", "NEO CAPITAN":"text-green-400 bg-green-500/15 border-green-500/30" };
+let expandedPrompt = null;
+
+function renderPrompts() {
+  // Filter buttons
+  const agents = ['all', ...new Set(PROMPTS.map(p => p.agent))];
+  document.getElementById('prompt-filter').innerHTML = agents.map(a => `
+    <button onclick="setPromptFilter('${a}')" class="px-3 py-1.5 rounded-lg text-xs font-mono uppercase font-bold transition-colors border ${
+      promptFilter === a ? 'bg-white/15 text-white border-white/20' : 'bg-white/5 text-zinc-500 border-transparent hover:bg-white/10'
+    }">${a === 'all' ? `All (${PROMPTS.length})` : `${a} (${PROMPTS.filter(p=>p.agent===a).length})`}</button>
+  `).join('');
+
+  const filtered = promptFilter === 'all' ? PROMPTS : PROMPTS.filter(p => p.agent === promptFilter);
+  document.getElementById('prompt-cards').innerHTML = filtered.map(p => {
+    const pac = PA_COLORS[p.agent] || 'text-zinc-400 bg-zinc-800/40 border-zinc-700/30';
+    const [tc, bgc, brc] = pac.split(' ');
+    const isExp = expandedPrompt === p.id;
+    return `
+    <div class="rounded-xl border ${brc} ${bgc} overflow-hidden">
+      <div class="p-4 cursor-pointer flex items-start justify-between gap-4" onclick="togglePromptExpand(${p.id})">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded border ${pac}">${p.agent}</span>
+            ${p.sprint ? `<span class="text-xs font-mono text-zinc-500 px-2 py-0.5 rounded bg-white/5 border border-white/5">${p.sprint}</span>` : ''}
+          </div>
+          <div class="font-semibold text-white text-sm">${p.title}</div>
+          ${p.tags ? `<div class="flex gap-1 mt-1.5 flex-wrap">${p.tags.split(',').map(t=>`<span class="text-xs text-zinc-500 font-mono"># ${t.trim()}</span>`).join('')}</div>` : ''}
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button onclick="copyPrompt(event,${p.id})" id="copy-btn-${p.id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/10 transition-all">📋 Kopiuj</button>
+          <span class="text-zinc-500 text-sm">${isExp ? '▲' : '▼'}</span>
+        </div>
+      </div>
+      ${isExp ? `<div class="border-t border-white/5 p-4"><pre class="text-xs text-zinc-400 font-mono whitespace-pre-wrap leading-relaxed bg-black/30 rounded-lg p-4 overflow-x-auto">${escHtml(p.content)}</pre></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function setPromptFilter(f) { promptFilter = f; renderPrompts(); }
+function togglePromptExpand(id) { expandedPrompt = expandedPrompt === id ? null : id; renderPrompts(); }
+function copyPrompt(e, id) {
+  e.stopPropagation();
+  const p = PROMPTS.find(x => x.id === id);
+  if (!p) return;
+  navigator.clipboard.writeText(p.content).catch(() => {});
+  const btn = document.getElementById('copy-btn-' + id);
+  btn.textContent = '✓ Skopiowano!';
+  btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-500/20 text-green-400 border border-green-500/30';
+  setTimeout(() => { btn.textContent = '📋 Kopiuj'; btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/10 transition-all'; }, 2000);
+}
+
+function escHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function togglePromptForm() { document.getElementById('prompt-form').classList.toggle('hidden'); }
+function addPrompt() {
+  const title = document.getElementById('p-title').value.trim();
+  const content = document.getElementById('p-content').value.trim();
+  if (!title || !content) return;
+  PROMPTS.push({ id: Date.now(), title, agent: document.getElementById('p-agent').value, sprint: document.getElementById('p-sprint').value, content, tags:'' });
+  document.getElementById('p-title').value = '';
+  document.getElementById('p-content').value = '';
+  togglePromptForm();
+  renderPrompts();
+}
+
+// ========== INIT ==========
+showPage('command');
+renderKanban();
+</script>
+</body>
+</html>

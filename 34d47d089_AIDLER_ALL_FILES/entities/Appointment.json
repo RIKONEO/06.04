@@ -1,0 +1,59 @@
+{
+  "type": "object",
+  "properties": {
+    "customer_name": {
+      "type": "string"
+    },
+    "customer_phone": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string",
+      "enum": [
+        "Inspektion",
+        "\u00d6lwechsel",
+        "Reifenwechsel",
+        "T\u00dcV-Vorbereitung",
+        "Hauptuntersuchung",
+        "Bremsenwechsel",
+        "Klimaservice",
+        "Unfallreparatur",
+        "Fahrzeugdiagnose",
+        "Sonstiges"
+      ]
+    },
+    "vehicle_brand": {
+      "type": "string"
+    },
+    "vehicle_model": {
+      "type": "string"
+    },
+    "vehicle_plate": {
+      "type": "string"
+    },
+    "preferred_date": {
+      "type": "string"
+    },
+    "preferred_time": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Neu",
+        "Best\u00e4tigt",
+        "In Arbeit",
+        "Abgeschlossen",
+        "Storniert"
+      ]
+    }
+  },
+  "required": [],
+  "name": "Appointment"
+}

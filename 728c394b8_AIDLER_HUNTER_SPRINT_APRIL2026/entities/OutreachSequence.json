@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "properties": {
+    "prospect_id": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "email",
+        "linkedin",
+        "whatsapp",
+        "phone"
+      ]
+    },
+    "step_number": {
+      "type": "integer"
+    },
+    "sent_at": {
+      "type": "string"
+    },
+    "opened_at": {
+      "type": "string"
+    },
+    "replied_at": {
+      "type": "string"
+    },
+    "reply_type": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "negative",
+        "no_reply",
+        "pending"
+      ]
+    },
+    "template_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "name": "OutreachSequence"
+}

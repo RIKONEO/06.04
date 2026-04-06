@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "properties": {
+    "business_name": {
+      "type": "string"
+    },
+    "owner_name": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Physio",
+        "Beauty/Kosmetik",
+        "KFZ",
+        "Reinigung",
+        "Tierarzt",
+        "Yoga/Fitness",
+        "Friseur",
+        "Restaurant",
+        "Elektriker",
+        "Umzug",
+        "Schl\u00fcsseldienst",
+        "Zahnarzt",
+        "Fahrschule",
+        "Massage",
+        "Sonstiges"
+      ]
+    },
+    "demo_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Neu",
+        "Kontaktiert",
+        "Demo gezeigt",
+        "Angebot gesendet",
+        "Verhandlung",
+        "Gewonnen",
+        "Verloren",
+        "Sp\u00e4ter"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "\ud83d\udd25 Hei\u00df",
+        "\u26a1 Warm",
+        "\u2744\ufe0f Kalt"
+      ]
+    },
+    "last_contact": {
+      "type": "string"
+    },
+    "next_followup": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "deal_value_setup": {
+      "type": "number"
+    },
+    "deal_value_monthly": {
+      "type": "number"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Google Maps",
+        "Empfehlung",
+        "Walk-in",
+        "Instagram",
+        "Sonstiges"
+      ]
+    }
+  },
+  "required": [],
+  "name": "Lead"
+}
